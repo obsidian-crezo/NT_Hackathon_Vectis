@@ -5,8 +5,8 @@ function legacyProject(before, turn, choice) {
   if (before[1]+choice.delta[1]<0) return null;
   return before.map((value,i)=>clamp(value+seasons[turn.season][i]+choice.delta[i]));
 }
-function scenario([inflow,evaporation,demand,effort], [a,b,c,d,e,f]=[.18,.12,.10,.12,.06,.04]) {
-  const rows=[[60,60,60]];
+function scenario([inflow,evaporation,demand,effort], [a,b,c,d,e,f]=[.18,.12,.10,.12,.06,.04], start=[60,60,60]) {
+  const rows=[start.map(clamp)];
   for(let i=0;i<8;i++) {
     const [w,h,q]=rows.at(-1);
     const water=clamp(w+a*inflow-b*evaporation-c*demand);
@@ -43,7 +43,8 @@ function project(before, turn, choice, history=[], rules=2) {
   const season=revisedSeasons[(turn.id-1)%4], carry=delayed(turn,history).delta;
   return before.map((n,i)=>clamp(n+season[i]+action[i]+carry[i]));
 }
+const recoveryTarget = 70;
 function ending(values, rules=2) {
   const condition=Math.min(values[0], values[2], values[3]);
-  return condition>=70?'A foundation for recovery':condition>=(rules===1?45:48)?'A fragile recovery':'Unfinished work';
+  return condition>=recoveryTarget?'A foundation for recovery':condition>=(rules===1?45:48)?'A fragile recovery':'Unfinished work';
 }

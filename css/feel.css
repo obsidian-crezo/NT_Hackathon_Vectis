@@ -1,0 +1,67 @@
+/* V4 surfaces and motion */
+:root{--v-sage:#89967a;--v-water:#536f70}
+button{box-shadow:inset 0 1px #ffffff19,0 2px #16110c55;transition:transform 120ms,background-color 120ms,border-color 120ms}
+button:hover:not(:disabled),button:focus-visible:not(:disabled){transform:scale(1.025);border-color:#d0ac6e}
+button:active:not(:disabled){transform:scale(.98);transition-duration:80ms}
+.world-pin:hover:not(:disabled),.world-pin:focus-visible:not(:disabled){transform:translate(-50%,-50%) scale(1.025)}
+.world-pin:active:not(:disabled){transform:translate(-50%,-50%) scale(.98)}
+.office-object:hover:not(:disabled),.office-object:focus-visible:not(:disabled){transform:translate(-50%,-50%) scale(1.025)}
+.office-object:active:not(:disabled){transform:translate(-50%,-50%) scale(.98)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body[data-screen=menu] .hero{background:#211c17}
+body[data-screen=menu] .hero:before{content:"";position:absolute;inset:-2%;z-index:-2;background:url('../assets/office.png') center/cover}
+body[data-screen=menu] .hero>div:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 73% 54%,#edc99340,transparent 33%);mix-blend-mode:screen}
+.office-picture{transition:transform 410ms ease-in-out;transform-origin:center}
+.office-object{background:#211c17a8;opacity:.65;font-size:.78rem}
+.object-office-map{left:70%;top:40%}.object-office-journal{left:23%;top:75%}
+.office-caption:not(.wake){max-width:420px}.office-caption:not(.wake) h2{font-size:1.35rem}
+.office-caption.wake{background:#211c17f1}
+dialog.letter-dialog{background:var(--v-paper);color:#302619;border-color:#a68753;box-shadow:0 10px 58px #0009;width:min(525px,calc(100% - 30px));padding:22px 26px}
+dialog.letter-dialog .handwritten{margin:0 0 12px;padding:0;background:transparent;font:normal 1rem/1.7 Georgia,serif}
+.letter-dialog .signature{font:italic 1.65rem Georgia,serif;margin:12px 0}
+.letter-dialog button.primary{background:#302820;color:#f3e7c9}
+#hud .strip{padding:2px 10px;gap:6px}
+.region-panel{width:247px}.camera-tools{padding:4px}
+.field-report{padding:8px 12px}.field-report h2{font-size:clamp(1.25rem,2vw,1.65rem)}
+.field-report .report p{margin-bottom:4px}.field-report .choices button{padding:5px 8px}
+.field-report #forecast{margin:3px 0}.field-report .effect{border-style:dashed}
+#world-viewport .world-pin[aria-pressed=false]{opacity:var(--community-alpha,.75)}
+.wet-overlay .ripples{fill:none;stroke:#b6ded7;stroke-width:1.6;stroke-linecap:round;opacity:.37}
+.results .eyebrow{color:#efca88}.result-analysis{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+body[data-screen=outcome] .results{max-width:1040px}
+.result-analysis section{border-top:1px solid #94734b;padding-top:9px;min-width:0}
+.result-analysis h3{font-size:1.22rem}
+.result-analysis table{font-size:.78rem;font-variant-numeric:tabular-nums}
+.result-analysis td,.result-analysis th{padding:4px 3px}.result-analysis table th{overflow-wrap:anywhere}
+.result-dot{display:inline-block;width:7px;height:7px;margin-right:4px;background:var(--series)}
+.ledger-note,.series-legend{font-size:.75rem;color:#e3d0a7}
+.series-legend{display:flex;flex-wrap:wrap;gap:8px}.series-legend span{border-bottom:2px solid var(--series)}
+.instant-text .dialogue-line{animation:none!important}
+.typing-opening{display:grid}.typing-opening span{grid-area:1/1}.typing-reserve{visibility:hidden}
+@media(max-width:760px){
+ .result-analysis{grid-template-columns:1fr}
+ .region-panel{width:min(185px,52vw);top:98px}
+ .camera-tools{width:auto;top:auto;bottom:calc(49dvh + 28px)}
+ .camera-tools button{padding:2px 5px}
+ .field-report{max-height:49dvh}
+ .field-report button[data-action=confirm]:enabled{position:sticky;bottom:0;box-shadow:0 -3px 10px #211c1780}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .field-report{max-height:43dvh}.region-panel{max-height:35dvh;overflow:auto}
+ body[data-screen=menu] .hero{overflow:auto;align-items:start;padding:12px 24px}
+ body[data-screen=menu] .hero h1{font-size:2.4rem}
+ body[data-screen=menu] .hero .nav{display:flex;flex-wrap:wrap;width:auto}
+ body[data-screen=menu] .hero .nav button{width:auto;min-width:unset}
+}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.still)[data-screen=menu] .hero:before{animation:menu-drift 20s ease-in-out infinite alternate}
+ body:not(.still)[data-screen=menu] .hero>div:after{animation:menu-light 16s ease-in-out infinite alternate}
+ body:not(.still) .letter-dialog[open]{animation:unfold-letter .35s ease-out both}
+ body:not(.still) .wet-overlay .ripples{animation:map-ripple 4s ease-in-out infinite alternate}
+ @keyframes menu-drift{from{transform:translate(-.6%,0) scale(1)}to{transform:translate(.6%,.4%) scale(1.015)}}
+ @keyframes menu-light{from{opacity:.3}to{opacity:.72}}
+ @keyframes unfold-letter{from{transform:perspective(500px) rotateX(20deg) translateY(24px);opacity:.2}to{transform:none;opacity:1}}
+ @keyframes map-ripple{from{opacity:.16;stroke-dashoffset:0}to{opacity:.5;stroke-dashoffset:8}}
+}
+.still button,.still .office-picture,.still .water,.still .reeds{transition:none}
+@media(prefers-reduced-motion:reduce){button,.office-picture,.water,.reeds{transition:none}}

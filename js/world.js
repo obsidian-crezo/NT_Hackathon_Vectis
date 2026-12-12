@@ -10,7 +10,7 @@ const world=document.createElement('section');
 world.id='world-viewport';
 world.hidden=true;
 world.setAttribute('aria-label','Historical satellite world');
-world.innerHTML='<div id="world-plane"><img alt="False-colour historical satellite raster" draggable="false"><svg class="wet-overlay" viewBox="0 0 1000 966" aria-hidden="true"><path class="water" d="M106 464L153 501 217 516 247 544 359 542 401 567 370 589 279 575 243 561 184 550 108 525 71 532ZM427 481L474 494 525 537 481 548 453 530ZM539 569L589 570 638 620 609 654 555 631 526 610Z"/><path class="reeds" d="M146 307L202 288 259 317 291 364 293 433 254 482 173 472 145 416ZM361 197L421 164 463 179 474 223 450 287 437 344 393 406 362 382 360 310Z"/></svg><div class="world-markers"></div></div>';
+world.innerHTML='<div id="world-plane"><img alt="False-colour historical satellite raster" draggable="false"><svg class="wet-overlay" viewBox="0 0 1000 966" aria-hidden="true"><path class="water" d="M106 464L153 501 217 516 247 544 359 542 401 567 370 589 279 575 243 561 184 550 108 525 71 532ZM427 481L474 494 525 537 481 548 453 530ZM539 569L589 570 638 620 609 654 555 631 526 610Z"/><path class="reeds" d="M146 307L202 288 259 317 291 364 293 433 254 482 173 472 145 416ZM361 197L421 164 463 179 474 223 450 287 437 344 393 406 362 382 360 310Z"/><path class="ripples" stroke-dasharray="6 9" d="M126 509L222 539 270 559 365 560M443 505L492 528M551 592L603 615"/></svg><div class="world-markers"></div></div>';
 const plane=world.firstElementChild;
 const image=plane.querySelector('img');
 image.src=worldAsset;
@@ -53,7 +53,7 @@ function cameraUpdate(){
  };
  frame=requestAnimationFrame(tick);
 }
-function resetCamera(){camera={x:0,y:0,zoom:1,tilt:15};cameraUpdate()}
+function resetCamera(){camera={x:0,y:0,zoom:1,tilt:settings.tilt?15:0};cameraUpdate()}
 function zoomAt(amount,x=innerWidth/2,y=innerHeight/2){
  const zoom=Math.max(1,Math.min(4,camera.zoom*amount)), factor=zoom/camera.zoom;
  camera.x=x-innerWidth/2-(x-innerWidth/2-camera.x)*factor;
@@ -90,6 +90,7 @@ function syncWorld(open,resources){
   previousResources=[...resources];
   plane.style.setProperty('--water-alpha',.12+.28*resources[0]/100);
   plane.style.setProperty('--reed-alpha',.06+.28*resources[2]/100);
+  plane.style.setProperty('--community-alpha',.35+.6*resources[3]/100);
  }
  world.querySelectorAll('.world-pin').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===activeRegion)));
  cameraUpdate();applyHud();

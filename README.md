@@ -8,6 +8,8 @@ Open `index.html` in a browser, or run `python -m http.server 8000` from the pro
 
 Drag the historical map to pan, scroll or pinch to zoom, and press `/` to hide or restore the interface. Keyboard controls include arrow keys and `+`/`−`. Camera buttons provide zoom, tilt and reset. The campaign overlays are illustrative renderings of game indices.
 
+The final ledger charts all eight seasons. Its recovery target is a game benchmark. The lab starts from its demonstration baseline unless you choose to use the completed campaign’s values.
+
 ## After the Headlines
 
 The campaign asks what recovery looks like once public attention moves on. Its dialogue and resource values are fictional. The lab uses illustrative indices and has not been calibrated or validated. See [sources](SOURCES.md) and [model notes](docs/METHODOLOGY.md).
@@ -25,4 +27,4 @@ $env:NODE_PATH = Join-Path $tools 'node_modules'
 node tests/browser.cjs
 ```
 
-The browser suite checks the local game at 360, 390, 768 and 1440 CSS pixels. Human playthrough timing and a full accessibility review remain pending.
+The browser suite covers seven viewport sizes, including 390 × 844 and 844 × 390, and checks the opening, camera, decisions, saves, results and CSV export. Human playthrough timing and a full accessibility review remain pending.
