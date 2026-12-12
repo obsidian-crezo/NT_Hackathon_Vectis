@@ -1,59 +1,50 @@
-# THE MARSHES REMEMBER
+<h1 align="center">THE MARSHES REMEMBER</h1>
 
-THE MARSHES REMEMBER is a planned browser strategy game about Iraq’s Mesopotamian Marshes. It follows a fictional region through a series of seasonal decisions, then puts that story beside the real history.
+<p align="center"><strong>A planned browser game about the Mesopotamian Marshes and the long road to recovery.</strong></p>
 
-**Status: Prototype in planning. The game and simulation are not built yet.**
+<p align="center">
+  <img alt="Status: planning" src="https://img.shields.io/badge/status-planning-D6C5A3">
+  <img alt="Platform: browser game planned" src="https://img.shields.io/badge/platform-browser%20game%20(planned)-426D78">
+  <img alt="Stack planned: vanilla HTML, CSS and JavaScript" src="https://img.shields.io/badge/stack-HTML%2FCSS%2FJS%20(planned)-78865A">
+</p>
 
-## Where the project stands
+<p align="center">
+  <a href="#about">About</a> ·
+  <a href="#the-forgotten-crisis">The Forgotten Crisis</a> ·
+  <a href="#gameplay">Gameplay</a> ·
+  <a href="#getting-started">Getting Started</a> ·
+  <a href="#sources">Sources</a> ·
+  <a href="https://github.com/obsidian-crezo/NT_Hackathon_Vectis/issues">Report an Issue</a>
+</p>
 
-| Part | Status |
-|---|---|
-| Game | Not built; this repository contains the planning documents and design guidance. |
-| Simulation | Proposed equations only. The model has not been calibrated or validated. |
-| Historical research | Sources still need to be checked against the claims they are meant to support. |
-| Licences | Software and content licence choices are waiting for team confirmation. |
+**Status: planning only. There is no playable game or simulation yet.**
 
-There is no `index.html` to open yet. The game is intended to use plain HTML, CSS, and JavaScript, with no backend or build step.
+## About
 
-## The idea
+The idea is to follow a fictional wetland region through seasonal decisions, then reveal the real history behind the setting. The game is meant to help players explore the difference between a made-up scenario and documented events.
 
-Players would begin in an unnamed fictional region and make choices as conditions change from season to season. The story would later identify the Mesopotamian Marshes and distinguish the player’s imagined timeline from documented history.
+## The Forgotten Crisis
 
-The historical premise is that the Iraqi government deliberately drained much of the marshes during the 1990s. That was deliberate policy, not a water-management mistake. The claim and the dates in the project brief are **unverified** and must be checked against reliable sources before the game presents them as fact. See [the project brief](docs/PROJECT_BRIEF.md) and [the source list](SOURCES.md).
+The Mesopotamian Marshes are a wetland landscape in southern Iraq, tied to local communities and wildlife. The project handoff describes deliberate government drainage during the 1990s, particularly after the 1991 uprisings. This was not a neutral water-management decision. The historical account and dates still need verification; see [Sources](#sources).
 
-## After the headlines
+For the hackathon theme, the project looks beyond the crisis headline to the longer story of recovery. It is an educational aim, not a measured outcome.
 
-The project is meant to give the marshes’ unfinished recovery more context than a simple story about water levels. Its planned narrative will connect environmental change, policy, and community life while keeping the fictional playthrough separate from the historical record. The game is not built, and no educational impact has been measured.
+## Gameplay
 
-## Project files
+Nothing is playable yet. Seasonal decisions, a historical reveal and a restoration lab are ideas for the game; no simulation or other feature has been implemented.
 
-| File | What it’s for |
-|---|---|
-| [Project brief](docs/PROJECT_BRIEF.md) | Story direction, historical context, and open questions |
-| [Methodology](docs/METHODOLOGY.md) | Proposed model and a validation plan; no results yet |
-| [Ethics notes](docs/ETHICS.md) | Draft guidance for handling the history and its effects |
-| [Sources](SOURCES.md) | Candidate references, not yet verified for specific claims |
-| [Data provenance](DATA_PROVENANCE.md) | What to record before adding observations or other data |
-| [Design toolkit](DESIGN_TOOLKIT.md) | Visual direction and planned game screens |
+## Getting Started
 
-## Working on it
+There is no `index.html` or playable build to run. Once the game exists, this section will explain how to start it.
 
-There isn’t a playable build or test suite yet. When the browser entry point is added, you’ll be able to run the project from its folder with:
+## Built With
 
-```sh
-python -m http.server 8000
-```
+No game technologies are in use yet. The planned stack is plain HTML, CSS and JavaScript, without a backend or build step.
 
-Then open `http://localhost:8000`. For now, see [Contributing](CONTRIBUTING.md) for how to propose changes to the planning materials.
+## Sources
 
-## A note on evidence
+Candidate historical and scientific references are listed in [SOURCES.md](SOURCES.md). They have not been verified for the claims in this project. The proposed model and its limitations are summarised in [docs/METHODOLOGY.md](docs/METHODOLOGY.md); there are no validation results.
 
-Historical figures and dates in the brief are marked **UNVERIFIED, check before citing**. Model equations are proposals, not findings or forecasts. Fictional dialogue and scenarios should be labelled as fiction, and simulated outcomes should not be presented as a replay of history.
+## Credits and Licence
 
-## Credits and reuse
-
-AI assistance was used to draft and organize project documentation. The team should review the writing and verify every historical claim. The source list is for reference; no third-party game code, images, or audio have been added. Contributor credits and licence choices still need team confirmation.
-
-## Licence
-
-The software licence in [LICENSE](LICENSE) and proposed content licence in [CONTENT_LICENSE.md](CONTENT_LICENSE.md) are placeholders. The team needs to confirm the choices and copyright holders before release.
+AI assistance helped draft and edit the project documentation. The team should review it and verify historical claims. No third-party game code or assets have been added. The software and content licences are pending team confirmation: [LICENSE](LICENSE) and [CONTENT_LICENSE.md](CONTENT_LICENSE.md).
