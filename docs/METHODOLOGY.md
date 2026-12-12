@@ -1,6 +1,8 @@
 # Model notes
 
-**Status: proposal only. No simulation, calibration, or validation has been completed.**
+The game implements a deterministic campaign and a separate illustrative lab. The campaign adds seasonal and action changes to four bounded indices. The lab starts at 60/100 and steps eight times using the equations shown in its Advanced model panel. Those coefficients are invented. No calibration, physical water balance or historical reconstruction has been performed.
+
+**Future physical model proposal**
 
 The handoff proposes three starting equations:
 

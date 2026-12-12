@@ -1,5 +1,15 @@
 # Sources and data notes
 
+## In-game historical record
+
+Accessed 12 December 2026. The game uses text and a fictional schematic. No imagery from these sources is reproduced.
+
+- NASA Earth Observatory, [Reclaiming Mesopotamia’s Marshes](https://science.nasa.gov/earth/earth-observatory/reclaiming-mesopotamias-marshes-38409/) (2009). Supports the account of deliberate drainage under Saddam Hussein and reflooding after his government fell.
+- USGS EROS, [Mesopotamian Marshes Iraq](https://eros.usgs.gov/earthshots/mesopotamian-marshes-iraq) (undated). Landsat imagery documents shrinkage and partial recovery. Identifies the Hammar, Central and Hawizeh systems.
+- United Nations in Iraq, [The Mesopotamian Marshes: A World Heritage on the Brink](https://iraq.un.org/en/308406-mesopotamian-marshes-world-heritage-brink) (15 January 2026). Supports the description of continuing water scarcity and pressures on fishing and herding.
+
+## Research leads from the handoff
+
 These references came from the project handoff. None has been checked against a specific claim in this project. A page loading successfully does not prove that it supports a claim.
 
 | Reference | Type | Check before use |

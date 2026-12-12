@@ -1,0 +1,174 @@
+const app=document.querySelector('#app'), dialog=document.querySelector('#panel');
+const names=['Water','Budget','Biodiversity','Wellbeing'], roles={Hassan:'Fisher',Mariam:'Community representative',Noor:'Ecologist',Omar:'Water engineer'};
+const key='marshes:v1:';
+let screen='menu', slot=0, run=null, selected=-1, warning='', compare=null, inputs=[45,40,50,30], coefficients=[.18,.12,.10,.12,.06,.04];
+function read(name,fallback){try{return JSON.parse(localStorage.getItem(key+name))??fallback}catch{return fallback}}
+function write(name,value){try{localStorage.setItem(key+name,JSON.stringify(value))}catch{warning='Browser storage is unavailable. You can still play this session.'}}
+const bounded=a=>Array.isArray(a)&&a.length===4&&a.every(n=>Number.isFinite(n)&&n>=0&&n<=100);
+function load(i){
+  const s=read('slot'+i,null);
+  if(!s||s.version!==1||!Array.isArray(s.history)||s.history.length>8||!Array.isArray(s.clues)||!s.clues.every(n=>Number.isInteger(n)&&n>=0&&n<8)||!['letter','report','effect','reveal','outcome'].includes(s.phase))return null;
+  let before=initial;
+  for(const [j,h] of s.history.entries()){
+    const choice=campaign[j].choices[h?.choice];
+    const after=choice&&project(before,campaign[j],choice);
+    if(!after||!bounded(h.after)||after.some((n,k)=>n!==h.after[k]))return null;
+    before=after;
+  }
+  if((['reveal','outcome'].includes(s.phase)&&s.history.length!==8)||(s.phase==='report'&&s.history.length===8)||(s.phase==='effect'&&!s.history.length)||(s.phase==='letter'&&s.history.length))return null;
+  s.resources=before;
+  return s;
+}
+const save=()=>write('slot'+slot,run);
+const savedSettings=read('settings',{});
+const settings={
+ motion:savedSettings.motion===true,
+ sound:savedSettings.sound===true,
+ volume:Number.isFinite(savedSettings.volume)?clamp(savedSettings.volume):25
+};
+let audioContext;
+function sound(){
+ if(!settings.sound)return;
+ try{audioContext??=new AudioContext();const osc=audioContext.createOscillator(), gain=audioContext.createGain();osc.type='triangle';osc.frequency.setValueAtTime(210,audioContext.currentTime);osc.frequency.exponentialRampToValueAtTime(100,audioContext.currentTime+.12);gain.gain.setValueAtTime(.12*settings.volume/100,audioContext.currentTime);gain.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+.15);osc.connect(gain).connect(audioContext.destination);osc.start();osc.stop(audioContext.currentTime+.16)}catch{}
+}
+const button=(text,action,cls='')=>`<button class="${cls}" data-action="${action}">${text}</button>`;
+const nav=(...buttons)=>`<div class="nav">${buttons.join('')}</div>`;
+const sign=n=>n>0?'+'+n:String(n);
+const describe=(a,b)=>b.map((n,i)=>names[i]+' '+sign(n-a[i])).join(' · ');
+const stats=(values)=>values.map((n,i)=>`<div class="readout"><small>${names[i]}</small>${n}/100</div>`).join('');
+const scene=(hero=false)=>`<canvas class="land" width="320" height="180" role="img" aria-label="Illustrated wetland with ${(run?.resources[0]??62)<35?'low water':(run?.resources[0]??62)<65?'patches of open water':'broad open water'}"></canvas>`;
+const letter='<p>To the person now entrusted with this office,</p><p>The river communities are waiting. Four reports lie on your desk. The water is changing, and the next season will not wait for us.</p><p>Listen before you decide.</p><p>— N.</p>';
+const historical=`<p>This landscape was inspired by the Mesopotamian Marshes of southern Iraq.</p><p><strong>1990s.</strong> Saddam Hussein’s government deliberately drained large areas of the marshes as part of repression of their inhabitants. The drainage displaced communities and devastated wetland habitats. <a href="https://science.nasa.gov/earth/earth-observatory/reclaiming-mesopotamias-marshes-38409/">NASA Earth Observatory</a></p><p><strong>After 2003.</strong> Reflooding led to a partial recovery. <a href="https://eros.usgs.gov/earthshots/mesopotamian-marshes-iraq">USGS Landsat record</a></p><p><strong>Continuing recovery.</strong> Water scarcity still puts fishing, herding and other livelihoods under pressure. <a href="https://iraq.un.org/en/308406-mesopotamian-marshes-world-heritage-brink">United Nations in Iraq</a></p><p>Your choices and characters were fictional. The work of recovery continues.</p>`;
+function render(focus=true){
+ document.body.classList.toggle('still',settings.motion);
+ if(screen==='menu')app.innerHTML=`<section class="hero">${scene(true)}<div><span class="eyebrow">A wetland story · Eight seasons</span><h1>The Marshes<br>Remember</h1><p>The headlines ended. The consequences didn’t.</p>${nav(button('Begin','new','primary'),button('Continue','continue'),button('Archive','archive'),button('Settings','settings'))}</div></section><p class="quiet">A fictional campaign. Saves stay in this browser.${warning?' '+warning:''}</p>`;
+ if(screen==='campaign'){
+  const effect=run.phase==='effect', index=run.history.length-(effect?1:0), turn=campaign[index], last=run.history.at(-1);
+  const base=`<header class="strip"><strong>${turn?'Year '+turn.year+' / '+turn.season:'Campaign complete'}</strong>${stats(run.resources)}${nav(button('Settings','settings'),button('Menu','menu'))}</header>`;
+  if(run.phase==='reveal')app.innerHTML=base+`<article class="paper shell"><span class="eyebrow" style="color:#66513c">Historical record</span><h2>The place behind the story</h2>${map(true)}${historical}${button('Read outcome','outcome','primary')}</article>`;
+  else if(run.phase==='outcome'){
+   const [w,,b,c]=run.resources;
+   const title=Math.min(w,b,c)>=70?'A foundation for recovery':Math.min(w,b,c)>=45?'A fragile recovery':'Unfinished work';
+   app.innerHTML=base+`<article class="paper shell"><h2>${title}</h2><p>The office changes hands. The river continues.</p><p>${describe(initial,run.resources)}. Budget remaining: ${run.resources[1]}/100.</p><p>This ending uses fictional game thresholds. Recovery depends on maintaining water access, habitat and community services across seasons.</p><ol>${run.history.map((h,i)=>`<li>${campaign[i].season} · ${campaign[i].choices[h.choice].label} <small>(${describe(h.before,h.after)})</small></li>`).join('')}</ol>${nav(button('Explore history','archive'),button('Restoration laboratory','lab','primary'),button('Replay','replay'),button('Menu','menu'))}</article>`;
+  }else{
+   const draft=turn.choices[selected], forecast=draft&&project(run.resources,turn,draft);
+   const choices=turn.choices.map((c,i)=>{const next=project(run.resources,turn,c);return `<button data-action="choice${i}" aria-pressed="${selected===i}" ${next?'':'disabled'}>${c.id}. ${c.label}<small>${next?describe(run.resources,next):'Unavailable · needs '+(-c.delta[1])+' budget'}</small></button>`}).join('');
+   let content=run.phase==='letter'?`<span class="eyebrow" style="color:#66513c">Fictional correspondence</span><h2>On your desk</h2>${letter}${button('Read the first report','report','primary')}`
+   :`<span class="eyebrow" style="color:#66513c">Report ${index+1} of 8</span><h2>${turn.title}</h2><div class="report"><canvas class="portrait" width="24" height="24" aria-hidden="true"></canvas><div><strong>${turn.speaker}</strong> · ${roles[turn.speaker]}<p>“${turn.report}”</p></div></div>${effect?`<div class="effect" role="status"><strong>${turn.choices[last.choice].result}</strong><p>${describe(last.before,last.after)}</p></div>${button(index===7?'Open the historical record':'Next season','next','primary')}`:`<div class="choices">${choices}</div><p id="forecast" aria-live="polite">${forecast?describe(run.resources,forecast):'Choose one action. Each forecast includes the seasonal change.'}</p><button class="primary" data-action="confirm" ${forecast?'':'disabled'}>Confirm decision</button>`}`;
+   app.innerHTML=base+`<section class="scene">${scene()}<span class="eyebrow">The office · ${turn.season}</span>${nav(button('Letter','letter'),button('Map','map'),button('Journal','journal'),button('Archive drawer','archive'))}</section><article class="paper">${content}</article>${warning?'<p>'+warning+'</p>':''}`;
+   portrait(turn.speaker,effect);
+  }
+ }
+ if(screen==='lab')renderLab();
+ draw();
+ if(focus){const target=app.querySelector('h2,h1');if(target){target.tabIndex=-1;target.focus({preventScroll:true})}}
+}
+function modal(title,body){
+ if(dialog.open)dialog.close();
+ dialog.innerHTML=`<h2 id="panel-title">${title}</h2>${body}<form method="dialog"><button>Close</button></form>`;
+ dialog.showModal();
+}
+const clues=['Two rivers on a sketch','Evaporation in hot weather','A reed house sketch','Maintenance ledger','Bird habitat notes','Illustrative rainfall chart','Letter on shared rivers','Open recovery plan'];
+const notes=['Two channels converge downstream. The sketch has no scale.','Noor notes that heat can increase the amount of water lost to the air.','A fictional drawing shows reeds woven into a curved shelter.','Omar lists sluices that need checking before winter.','Noor notes that habitat recovery depends on water quality as well as water supply.','The bars are invented seasonal illustrations.','Several fictional settlements propose a joint monitoring schedule.','The next administrator will inherit the decisions recorded here.'];
+function map(real=false){
+ const labels=real?['Hawizeh','Central','Hammar']:['North wetland','Central wetland','Southern wetland'];
+ return `<svg viewBox="0 0 460 155" width="100%" role="img" aria-label="Schematic map of three wetland areas"><rect width="460" height="155" fill="#292e25"/><path d="M0 20H75L135 65H215L260 100H325L385 135H460" fill="none" stroke="#71999b" stroke-width="15"/>${labels.map((l,i)=>`<circle cx="${80+i*140}" cy="${40+i*37}" r="22" fill="#879477"/><text x="${32+i*138}" y="${76+i*34}" fill="#fff0ce" font-size="15">${l}</text>`).join('')}</svg><p><small>Schematic · illustrative boundaries and positions</small></p>`;
+}
+function draw(){
+ const canvas=app.querySelector('.land');if(!canvas)return;
+ const g=canvas.getContext('2d'), w=run?.resources[0]??62,b=run?.resources[2]??65;
+ g.fillStyle='#b99271';g.fillRect(0,0,320,180);
+ for(let i=0;i<9;i++){g.fillStyle=['#d5ab7f','#e1ba8c','#bc9979'][i%3];g.fillRect(i*39-10,22+(i%4)*8,55,3)}
+ g.fillStyle='#f2c887';g.fillRect(237,28,25,22);
+ g.fillStyle='#5f6c55';g.fillRect(0,73,320,20);
+ const edge=w<35?112:w<65?98:85;
+ g.fillStyle='#898267';g.fillRect(0,85,320,80);
+ g.fillStyle='#536f70';g.fillRect(0,edge,320,161-edge);
+ for(let i=0;i<75;i++){g.fillStyle=['#819291','#a6a48a','#435e60'][i%3];g.fillRect(i*83%320,edge+i*13%(160-edge),4+i%21,1)}
+ for(let i=0;i<(b<35?30:b<65?75:130);i++){const x=i*73%320,y=79+i*29%79;g.fillStyle=['#374c3b','#879477','#62664c'][i%3];g.fillRect(x,y-i%9,1+i%2,4+i%13)}
+ g.fillStyle='#302820';g.fillRect(0,0,320,9);g.fillRect(0,0,18,180);g.fillRect(308,0,12,180);g.fillRect(0,152,320,28);g.fillRect(178,0,5,152);
+ g.fillStyle='#66513c';g.fillRect(0,154,320,3);g.fillRect(181,0,2,152);
+ const background=new Image();
+ background.onload=()=>{if(canvas.closest('.hero')||run?.phase==='letter')g.drawImage(background,0,0,320,180)};
+ if(canvas.closest('.hero')||run?.phase==='letter')background.src='assets/office.png';
+}
+function portrait(speaker,effect){
+ const c=app.querySelector('.portrait');if(!c)return;
+ const i=Object.keys(roles).indexOf(speaker),g=c.getContext('2d');
+ g.fillStyle=['#59634e','#765c4e','#536f70','#6b624e'][i];g.fillRect(0,0,24,24);
+ g.fillStyle=['#4b5d65','#854e3f','#626f52','#b19259'][i];g.fillRect(3,17,18,7);
+ g.fillStyle=['#af8060','#c39171','#9b694f','#bb8e69'][i];g.fillRect(7,5,10,14);g.fillRect(6,10,12,4);
+ g.fillStyle='#352c26';g.fillRect(6,4,12,4+i%2);g.fillRect(i%2?16:6,7,2,6);g.fillRect(9,11,2,1);g.fillRect(14,11,2,1);g.fillRect(11,15,effect?4:3,1);
+}
+function slots(mode){
+ modal(mode==='new'?'Choose a save slot':'Resume a campaign',[0,1,2].map(i=>{const s=load(i);return `<p>${mode==='new'||s?button('Slot '+(i+1)+' · '+(s?s.history.length+' of 8 decisions':'empty'),mode+i):'Slot '+(i+1)+' · empty or unreadable'}</p>`}).join(''));
+}
+function start(i,overwrite=false){
+ if(load(i)&&!overwrite){modal('Replace this save?',button('Replace slot '+(i+1),'overwrite'+i,'primary'));return}
+ slot=i; run={version:1,slotId:i,phase:'letter',resources:initial.slice(),history:[],clues:[]};selected=-1;screen='campaign';save();render();
+}
+function advanced(){return document.querySelector('#advanced')?.open??false}
+function renderLab(){
+ const labels=['Inflow','Evaporation','Community demand','Restoration effort'];
+ const rows=scenario(inputs,coefficients);
+ const series=compare?[rows,compare.rows]:[rows];
+ const colours=['#8ec1c6','#b3c694','#f0cd8b'];
+ const chart=series.map((set,j)=>colours.map((colour,i)=>`<polyline fill="none" stroke="${colour}" stroke-width="2" ${j?'stroke-dasharray="5 4"':''} points="${set.map((row,k)=>`${26+k*36},${112-row[i]}`).join(' ')}"/>`).join('')).join('');
+ app.innerHTML=`<article class="shell"><span class="eyebrow">Illustrative sandbox</span><h2>Restoration laboratory</h2><p>Each scenario starts at 60/100 for water, biodiversity and wellbeing. Inputs and coefficients are invented indices. The model omits salinity, upstream operations, local differences, uncertainty and economic constraints.</p><div class="lab-grid">${labels.map((l,i)=>`<label>${l} <output id="val${i}">${inputs[i]}</output>/100<input type="range" aria-label="${l}" min="0" max="100" value="${inputs[i]}" data-input="${i}"></label>`).join('')}</div><details id="advanced"><summary>Advanced model</summary><p>Water = clamp(W + a × inflow − b × evaporation − c × demand). Habitat = clamp(B + d × (new water − B) + e × effort). Wellbeing = clamp(C + 0.10 × (new water − C) + f × effort). One step represents an illustrative season. This model uses no physical flow or storage units.</p>${coefficients.map((v,i)=>`<label>Coefficient ${'abcdef'[i]} <input type="number" min="0" max="1" step=".01" value="${v}" data-coefficient="${i}"></label>`).join('')}</details>${nav(button('Run eight seasons','calculate','primary'),button('Pin comparison','compare'),button('Reset','reset'),button('Export CSV','csv'),button('Return','lab-back'))}<p>Water (blue), biodiversity (green), wellbeing (sand).${compare?' Dashed lines show the pinned scenario.':''}</p><svg class="chart" viewBox="0 0 340 130" aria-label="Eight season index trends. Exact values follow in the table." role="img"><path d="M25 10V112H320" fill="none" stroke="#cabfa7"/>${chart}</svg><table><caption>Scenario indices out of 100</caption><thead><tr><th>Step</th><th>Water</th><th>Biodiversity</th><th>Wellbeing</th></tr></thead><tbody>${series.map((set,j)=>set.map((row,i)=>`<tr><th>${j?'Pinned':'Current'} ${i}</th>${row.map(n=>'<td>'+n.toFixed(1)+'</td>').join('')}</tr>`).join('')).join('')}</tbody></table></article>`;
+}
+let labFrom='menu';
+document.addEventListener('input',event=>{
+ const e=event.target;
+ if(e.dataset.input!==undefined){inputs[+e.dataset.input]=+e.value;document.querySelector('#val'+e.dataset.input).textContent=e.value}
+ if(e.dataset.coefficient!==undefined&&e.value!=='')coefficients[+e.dataset.coefficient]=Math.max(0,Math.min(1,+e.value));
+ if(e.dataset.setting){settings[e.dataset.setting]=e.type==='checkbox'?e.checked:+e.value;write('settings',settings);document.body.classList.toggle('still',settings.motion)}
+});
+document.addEventListener('click',event=>{
+ const a=event.target.closest('button[data-action]')?.dataset.action;if(!a)return;
+ sound();
+ if(/^choice[0-2]$/.test(a)&&run?.phase==='report'){selected=+a.at(-1);render(false);app.querySelector('[data-action="'+a+'"]').focus();return}
+ if(/^(new|continue|overwrite)[0-2]$/.test(a)){
+  const i=+a.at(-1);dialog.close();
+  if(a.startsWith('continue')){const saved=load(i);if(saved){run=saved;slot=i;screen='campaign';selected=-1;render()}}
+  else start(i,a.startsWith('overwrite'));return;
+ }
+ switch(a){
+ case 'new':case 'continue':slots(a);return;
+ case 'menu':screen='menu';break;
+ case 'settings':modal('Settings',`<label><input data-setting="motion" type="checkbox" ${settings.motion?'checked':''}> Reduce motion</label><label><input data-setting="sound" type="checkbox" ${settings.sound?'checked':''}> Enable selection sounds</label><label>Volume <input data-setting="volume" type="range" min="0" max="100" value="${settings.volume}"></label>`);return;
+ case 'letter':modal('Fictional letter',letter);return;
+ case 'map':modal('Wetland map',map()+['North','Central','Southern'].map((v,i)=>button(v,'region'+i)).join(' '));return;
+ case 'region0':case 'region1':case 'region2':modal('Schematic region',['River channels and seasonal reed beds.','Open water beside settlements.','Shallow pools and reed habitat.'][+a.at(-1)]+'<p>Indices describe the whole fictional region.</p>'+stats(run.resources)+button('Back to map','map'));return;
+ case 'archive':{
+  const unlocked=run?.history.length===8||read('unlocked',false);
+  modal('Archive',`<p>N. is the fictional former administrator. The office records are invented for the campaign.</p><p>${unlocked?'The historical record is available below.':'The historical record opens at the end of any campaign.'}</p>${unlocked?map(true)+historical:''}${button('Restoration laboratory','lab')}`);return;}
+ case 'journal':{
+  const i=Math.min(7,Math.max(0,run.history.length-(run.phase==='effect'?1:0)));
+  modal('Journal and clues',`<p>Optional fictional records</p><p>${button('Inspect '+clues[i],'clue'+i)}</p>${['Geography','Livelihoods','Water'].map((topic,j)=>`<h3>${topic}</h3><p>${run.clues.filter(n=>[0,2,1,2,1,2,0,1][n]===j).map(n=>button(clues[n],'clue'+n)).join(' ')||'No discoveries yet.'}</p>`).join('')}${run.clues.length>=3?'<details><summary>Bonus letter from N.</summary><p>Keep a record of the choices you could not afford. The next person will need to understand those too.</p></details>':''}<ol>${run.history.map((h,i)=>'<li>'+campaign[i].choices[h.choice].label+'</li>').join('')}</ol>`);return;}
+ case 'report':if(run.phase==='letter'){run.phase='report';save()}break;
+ case 'confirm':{
+  if(run.phase!=='report'||selected<0)return;
+  const i=run.history.length,t=campaign[i],before=run.resources,after=project(before,t,t.choices[selected]);if(!after)return;
+  run.history.push({turnId:t.id,choiceId:t.choices[selected].id,choice:selected,before,after,actualDelta:after.map((n,i)=>n-before[i])});run.resources=after;run.phase='effect';selected=-1;save();return render();}
+ case 'next':
+  if(run.phase!=='effect')return;
+  run.phase=run.history.length===8?'reveal':'report';
+  if(run.phase==='reveal'){write('unlocked',true);const old=read('runs',[]);write('runs',[run.history,...(Array.isArray(old)?old:[])].slice(0,10))}
+  save();break;
+ case 'outcome':run.phase='outcome';save();break;
+ case 'replay':slots('new');return;
+ case 'lab':labFrom=screen;screen='lab';if(dialog.open)dialog.close();break;
+ case 'lab-back':screen=labFrom;break;
+ case 'compare':compare={rows:scenario(inputs,coefficients),inputs:inputs.slice()};break;
+ case 'reset':compare=null;inputs=[45,40,50,30];coefficients=[.18,.12,.10,.12,.06,.04];break;
+ case 'calculate':break;
+ case 'csv':{
+  const open=advanced();render(false);document.querySelector('#advanced').open=open;app.querySelector('[data-action="csv"]').focus();
+  const sets=[{rows:scenario(inputs,coefficients),inputs},...(compare?[compare]:[])];
+  const csv='scenario,step,water_index,biodiversity_index,wellbeing_index,inflow_index,evaporation_index,demand_index,restoration_index\n'+sets.flatMap((s,j)=>s.rows.map((row,i)=>[j?'pinned':'current',i,...row.map(n=>n.toFixed(1)),...s.inputs].join(','))).join('\n');
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const link=document.createElement('a');link.href=url;link.download='restoration-scenarios.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
+ default:if(/^clue[0-7]$/.test(a)){const n=+a.at(-1);if(!run.clues.includes(n)){run.clues.push(n);save()}modal(clues[n],'<p>Fictional record. '+notes[n]+'</p>'+button('Back to journal','journal'));return}return;
+ }
+ const open=advanced();render();if(open&&advanced()===false&&document.querySelector('#advanced'))document.querySelector('#advanced').open=true;
+});
+render(false);
