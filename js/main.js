@@ -89,10 +89,10 @@ function render(focus=true){
    app.innerHTML=`<article class="paper shell results"><span class="eyebrow">Campaign complete</span><h2>${title}</h2><p>${closing}</p>${resultsLedger(run.history,run.rules??1)}<p>Your time in office has ended. The story of the marshes has not.</p><details><summary>Decision timeline</summary><ol>${run.history.map((h,i)=>`<li>${campaign[i].season} · ${campaign[i].choices[h.choice].label} <small>(${describe(h.before,h.after)})</small></li>`).join('')}</ol></details>${nav(button('Explore history','archive'),button('Restoration laboratory','lab','primary'),button('Replay','replay'),button('Main menu','menu'))}</article>`;
   }else{
    const draft=turn.choices[selected], forecast=draft&&project(run.resources,turn,draft,run.history,run.rules??1);
-   const choices=turn.choices.map((c,i)=>{const next=project(run.resources,turn,c,run.history,run.rules??1);return `<button data-action="choice${i}" aria-pressed="${selected===i}" ${next?'':'disabled'}>${c.id}. ${c.label}<small>${next?describe(run.resources,next):'Unavailable · needs '+(-(run.rules===2?balance[index][i][1]:c.delta[1]))+' budget'}</small></button>`}).join('');
-   let content=run.phase==='letter'?`<span class="eyebrow" style="color:#66513c">Fictional correspondence</span><h2>On your desk</h2>${letter}${button('Read the first report','report','primary')}`
-   :`<span class="eyebrow" style="color:#66513c">Report ${index+1} of 8</span><h2>${turn.title}</h2><div class="report"><canvas class="portrait" width="24" height="24" aria-hidden="true"></canvas><div><strong>${turn.speaker}</strong> · ${roles[turn.speaker]}<p class="dialogue-line">“${turn.report}”</p>${run.rules===2&&delayed(turn,run.history).text?'<p class="memory">'+delayed(turn,run.history).text+'</p>':''}</div></div>${effect?`<div class="effect" role="status"><strong>${turn.choices[last.choice].result}</strong><p>${describe(last.before,last.after)}</p></div>${button(index===7?'Open the historical record':'Next season','next','primary')}`:`<div class="choices">${choices}</div><p id="forecast" aria-live="polite">${forecast?describe(run.resources,forecast):'Choose one action. Each forecast includes the seasonal change.'}</p><button class="primary" data-action="confirm" ${forecast?'':'disabled'}>Confirm decision</button>`}`;
-   app.innerHTML=`<div id="hud">${base}${regionPanel()}<div class="camera-tools">${nav(button('−','zoom-out'),button('+','zoom-in'),button('Tilt','tilt'),button('Reset','reset-camera'),button('<span aria-hidden="true">◉</span><span class="sr-only">Hide interface</span>','hide-hud'))}</div><article class="paper field-report">${content}${warning?'<p>'+warning+'</p>':''}</article></div>`;
+   const choices=turn.choices.map((c,i)=>{const next=project(run.resources,turn,c,run.history,run.rules??1);return `<button data-action="choice${i}" aria-pressed="${selected===i}" ${next?'':'disabled'}>${c.id}. ${c.label}<small>${next?describe(run.resources,next):'Unavailable · needs '+(-(run.rules>=2?balance[index][i][1]:c.delta[1]))+' budget'}${run.rules===3?(i===2?' · Defer 1 repair':i===worksChoice[index]?' · Clear 1 overdue repair':' · Support now'):''}</small></button>`}).join('');
+   let content=run.phase==='letter'?`<span class="eyebrow" style="color:#66513c">Office correspondence</span><h2>On your desk</h2>${letter}${button('Read the first report','report','primary')}`
+   :`<span class="eyebrow" style="color:#66513c">Report ${index+1} of 8</span><h2>${turn.title}</h2><div class="report"><canvas class="portrait" width="24" height="24" aria-hidden="true"></canvas><div><strong>${turn.speaker}</strong> · ${roles[turn.speaker]}<p class="dialogue-line">“${turn.report}”</p>${run.rules>=2&&delayed(turn,run.history).text?'<p class="memory">'+delayed(turn,run.history).text+'</p>':''}</div></div>${effect?`<div class="effect" role="status"><strong>${turn.choices[last.choice].result}</strong><p>${describe(last.before,last.after)}</p></div>${button(index===7?'Open the historical record':'Next season','next','primary')}`:`<div class="choices">${choices}</div><p id="forecast" aria-live="polite">${run.rules===3?'Overdue repairs: '+backlog(run.history)+' (−1 water and habitat each this season) · ':''}${forecast?describe(run.resources,forecast):'Choose an action to review its forecast.'}</p><button class="primary" data-action="confirm" ${forecast?'':'disabled'}>Confirm decision</button>`}`;
+   app.innerHTML=`<div id="hud">${base}${regionPanel()}<div class="camera-tools">${nav(button('−','zoom-out'),button('+','zoom-in'),button('Tilt','tilt'),button('Overview','atlas'),button('Wetlands','reset-camera'),button('Layers','layers'),button('<span aria-hidden="true">◉</span><span class="sr-only">Hide interface</span>','hide-hud'))}</div><article class="paper field-report">${content}${warning?'<p>'+warning+'</p>':''}</article></div>`;
    app.querySelector('[data-action="zoom-out"]').setAttribute('aria-label','Zoom out');
    app.querySelector('[data-action="zoom-in"]').setAttribute('aria-label','Zoom in');
    applyHud();
@@ -205,7 +205,7 @@ function slots(mode){
 }
 function start(i,overwrite=false){
  if(load(i)&&!overwrite){modal('Replace this save?',button('Replace slot '+(i+1),'overwrite'+i,'primary'));return}
- intro='entering';officeVisit=false;activeRegion=0;hudHidden=false;resetCamera();slot=i; run={version:1,rules:2,slotId:i,phase:'letter',resources:initial.slice(),history:[],clues:[]};selected=-1;screen='campaign';save();render();
+ intro='entering';officeVisit=false;activeRegion=0;hudHidden=false;resetCamera();slot=i; run={version:1,rules:3,slotId:i,phase:'letter',resources:initial.slice(),history:[],clues:[]};selected=-1;screen='campaign';save();render();
 }
 function advanced(){return document.querySelector('#advanced')?.open??false}
 const presets=[[45,40,50,30],[25,75,65,20],[55,35,40,75]];
@@ -249,13 +249,15 @@ document.addEventListener('click',event=>{
  case 'credits':modal('Credits','<p>The campaign and characters are fictional. The game uses historical satellite imagery with illustrative environmental overlays.</p><p><a href="assets/CREDITS.md">Art and image credits</a> · <a href="SOURCES.md">Historical sources</a> · <a href="docs/METHODOLOGY.md">Model notes</a></p>');return;
  case 'visit-office':officeVisit=true;intro='';break;
  case 'return-world':officeVisit=false;break;
+ case 'atlas':setAtlas(true);return;
+ case 'layers':rawImagery=!rawImagery;world.classList.toggle('raw',rawImagery);updateWorldStatus();return;
  case 'zoom-out':zoomAt(.8);return;
  case 'zoom-in':zoomAt(1.25);return;
- case 'tilt':camera.tilt=camera.tilt?0:15;cameraUpdate();return;
+ case 'tilt':if(atlasMode)setAtlas(false);camera.tilt=camera.tilt?0:15;cameraUpdate();return;
  case 'reset-camera':resetCamera();return;
  case 'hide-hud':case 'restore-hud':toggleHud();return;
  case 'inspect0':case 'inspect1':case 'inspect2':{
-  activeRegion=+a.at(-1);
+  activeRegion=+a.at(-1);focusWetland(activeRegion);
   const panel=app.querySelector('.region-panel');
   panel.outerHTML=regionPanel();
   app.querySelector('.region-panel details').open=true;
@@ -280,7 +282,7 @@ document.addEventListener('click',event=>{
  case 'confirm':{
   if(run.phase!=='report'||selected<0)return;
   const i=run.history.length,t=campaign[i],before=run.resources,after=project(before,t,t.choices[selected],run.history,run.rules??1);if(!after)return;
-  run.history.push({turnId:t.id,choiceId:t.choices[selected].id,choice:selected,before,after,actualDelta:after.map((n,i)=>n-before[i])});run.resources=after;run.phase='effect';selected=-1;save();return render();}
+  run.history.push({turnId:t.id,choiceId:t.choices[selected].id,choice:selected,before,after,actualDelta:after.map((n,i)=>n-before[i])});run.resources=after;run.phase='effect';selected=-1;save();render();commitFeedback(before,after);return;}
  case 'next':
   if(run.phase!=='effect')return;
   run.phase=run.history.length===8?'reveal':'report';

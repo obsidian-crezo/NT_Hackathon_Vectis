@@ -4,7 +4,7 @@ const { pathToFileURL } = require('node:url');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
-const url = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
+const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.BROWSER_PATH || undefined, channel: process.env.BROWSER_PATH ? undefined : 'msedge' });
@@ -75,14 +75,59 @@ const url = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
         const beforeWheel=await page.evaluate(()=>camera.zoom);
         await page.locator('.field-report').hover();await page.mouse.wheel(0,140);
         assert.equal(await page.evaluate(()=>camera.zoom),beforeWheel);
+        await click('atlas');await capture('overview');
+        assert(await page.evaluate(()=>atlasMode && atlas.complete && atlas.naturalWidth===1344));
+        assert(await page.evaluate(()=>{
+          const r=atlas.getBoundingClientRect();
+          const point=(lon,lat)=>[r.left+(lon-33)/21*r.width,r.top+(40-lat)/15*r.height];
+          return [[38.79,37.4],[48.58,29.05]].every(([lon,lat])=>{const [x,y]=point(lon,lat);return x>=0&&y>=0&&x<=innerWidth&&y<=innerHeight});
+        }));
+        await page.locator('.atlas-locator').click();
+        await click('reset-camera');await click('layers');assert(await page.locator('.wet-overlay').isHidden());await click('layers');
+        for(const index of [0,1,2]){
+          if(await page.locator('.region-select').isHidden())await page.locator('.region-panel summary').click();
+          await page.locator('.region-select [data-action=inspect'+index+']').click();
+          assert(await page.evaluate(()=>camera.zoom>2));
+        }
+        await click('reset-camera');
+        let previousWidth=0;
+        for(const v of [10,90]){
+          await page.evaluate(v=>drawHabitat([v,60,v,60]),v);const patch=await page.locator('.water.patch').first().boundingBox();assert(patch.width>previousWidth);previousWidth=patch.width;await capture('coverage-'+v);
+        }
+        await page.evaluate(()=>drawHabitat(run.resources));
+        const geometry=await page.evaluate(()=>{
+          camera.zoom=2;camera.x=0;camera.y=0;cameraUpdate();
+          const sample=()=>image.getBoundingClientRect();
+          const ax=innerWidth*.55,ay=innerHeight*.48,r=sample();
+          const fx=(ax-r.x)/r.width,fy=(ay-r.y)/r.height;
+          zoomAt(1.15,ax,ay);
+          const next=sample();
+          return Math.hypot(next.x+fx*next.width-ax,next.y+fy*next.height-ay);
+        });assert(geometry<1);
+        const extents=()=>page.evaluate(()=>svg.querySelector('.patch').getBoundingClientRect().width/image.getBoundingClientRect().width);
+        const fraction=await extents();
+        await page.setViewportSize({width:width+12,height:height+8});await page.waitForTimeout(80);
+        assert(Math.abs(fraction-await extents())<.001);
+        await page.setViewportSize({width,height});await click('reset-camera');
+        if(width===1366){
+          const fps=await page.evaluate(async()=>{
+            document.body.classList.remove('still');
+            const stamps=[];zoomAt(1.65);
+            await new Promise(resolve=>{const tick=t=>{stamps.push(t);if(stamps.length===91)resolve();else requestAnimationFrame(tick)};requestAnimationFrame(tick)});
+            document.body.classList.add('still');return 90000/(stamps.at(-1)-stamps[0]);
+          });console.log('Desktop animation frame sample: '+fps.toFixed(1)+' fps');
+        }
         await click('visit-office');await click('return-world');
         await click('journal');await click('clue0');await close();await click('archive');await close();
         for (let i=0;i<8;i++) {
-          await click('choice2');
+          const pathChoice=width===1440?[0,0,1,0,0,1,2,2][i]:width===1920?[1,1,0,1,1,0,2,2][i]:2;
+          await click(await action('choice'+pathChoice).isEnabled()?'choice'+pathChoice:'choice2');
           if(i===0){
+            await capture('forecast');
             await action('confirm').evaluate(el=>{el.click();el.click()});
           }else await click('confirm');
           assert.equal(await page.evaluate(()=>load(0).history.length),i+1);
+          if(i===0)await capture('effect');
           if(i<4)assert(await page.evaluate(()=>window.baselinePlane===document.querySelector('#world-plane')));
           await click('next');
           if(i===3){await page.reload();await click('continue');await click('continue0');}
@@ -93,11 +138,11 @@ const url = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
         await page.waitForFunction(()=>[...document.querySelectorAll('.evidence img')].every(img=>img.complete&&img.naturalWidth>0));
         await click('outcome');await capture('outcome');
         const ledger=page.locator('.result-analysis table').first();
-        assert.deepEqual(await ledger.locator('tbody tr').first().locator('td').allTextContents(),['62','51','-11','70','-19']);
-        assert.deepEqual(await ledger.locator('tbody tr').nth(1).locator('td').allTextContents(),['70','92','+22','—','—']);
+        if(width!==1440&&width!==1920)assert.deepEqual(await ledger.locator('tbody tr').first().locator('td').allTextContents(),['62','23','-39','70','-47']);
+        if(width!==1440&&width!==1920)assert.deepEqual(await ledger.locator('tbody tr').nth(1).locator('td').allTextContents(),['70','92','+22','—','—']);
         await click('lab');await capture('lab');
         await click('lab-campaign');
-        assert.deepEqual(await page.locator('tbody tr').first().locator('td').allTextContents(),['51.0','51.0','53.0']);
+        if(width!==1440&&width!==1920)assert.deepEqual(await page.locator('tbody tr').first().locator('td').allTextContents(),['23.0','23.0','53.0']);
         await click('reset');await click('preset1');await click('compare');
         const slider=page.getByRole('slider',{name:'Inflow'});
         const old=await page.locator('.chart').innerHTML();
@@ -120,6 +165,11 @@ const url = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
           localStorage.setItem(key+'slot2',JSON.stringify({version:1,phase:'effect',history:[{choice:0,before:initial,after:oldChoice}],clues:[]}));
         });
         assert.equal(await page.evaluate(()=>load(2).resources[0]),74);
+        await page.evaluate(()=>{
+          const after=project(initial,campaign[0],campaign[0].choices[0],[],2);
+          localStorage.setItem(key+'slot2',JSON.stringify({version:1,rules:2,phase:'effect',history:[{choice:0,before:initial,after}],clues:[]}));
+        });
+        assert.equal(await page.evaluate(()=>load(2).rules),2);
         await page.evaluate(()=>localStorage.setItem(key+'slot2','{broken'));
         assert.equal(await page.evaluate(()=>load(2)),null);
         assert.deepEqual(errors,[]);

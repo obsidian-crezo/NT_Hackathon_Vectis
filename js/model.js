@@ -35,13 +35,19 @@ function delayed(turn, history) {
   if(turn.id===7 && choiceAt(2)===0) return {delta:[0,0,0,5], text:'The fishing cooperative sends a representative of its own.'};
   return {delta:[0,0,0,0], text:''};
 }
+// A funded works order clears one outstanding repair. Support leaves the queue intact.
+const worksChoice=[0,0,1,0,0,1,0,0];
+function backlog(history){
+ return history.reduce((n,h,i)=>Math.max(0,n+(h.choice===2?1:h.choice===worksChoice[i]?-1:0)),0);
+}
 function project(before, turn, choice, history=[], rules=2) {
   if(!choice) return null;
   if(rules===1) return legacyProject(before,turn,choice);
   const action=balance[turn.id-1]['ABC'.indexOf(choice.id)];
   if(!action||before[1]+action[1]<0) return null;
   const season=revisedSeasons[(turn.id-1)%4], carry=delayed(turn,history).delta;
-  return before.map((n,i)=>clamp(n+season[i]+action[i]+carry[i]));
+  const overdue=rules===3?backlog(history):0;
+  return before.map((n,i)=>clamp(n+season[i]+action[i]+carry[i]-(i===0||i===2?overdue:0)));
 }
 const recoveryTarget = 70;
 function ending(values, rules=2) {

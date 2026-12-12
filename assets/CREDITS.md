@@ -5,3 +5,13 @@
 - Office illustration (`office.png`): generated for this project with OpenAI ImageGen and downsampled at runtime. Fictional scene. Content licence pending team confirmation.
 - Wetland scene, portraits, schematic and interface sounds: generated at runtime by project code with AI assistance.
 - `marshes-2002.jpg` and `marshes-2007.jpg`: NASA Earth Observatory satellite images by Robert Simmon and Jesse Allen using NASA Goddard LAADS data. Delivered at reduced width, with no other edits. [Source and original captions](https://science.nasa.gov/earth/earth-observatory/reclaiming-mesopotamias-marshes-38409/) · [NASA media usage guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/).
+
+## Country overview
+
+The overview uses NASA GIBS Blue Marble Next Generation, an August 2004 MODIS composite credited to Reto Stöckli, NASA Earth Observatory. The local JPEG is a geographic WMS export (EPSG:4326, 33–54°E and 25–40°N). It provides geographical context. The separate August 1972 detail image has its own camera and illustrative habitat layers. The switch between them does not represent a continuous observation.
+
+[NASA GIBS map export](https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=BlueMarble_NextGeneration&STYLES=&FORMAT=image/jpeg&CRS=EPSG:4326&BBOX=25,33,40,54&WIDTH=1344&HEIGHT=960) · [NASA imagery usage](https://www.nasa.gov/nasa-brand-center/images-and-media/)
+
+The overview boundary is from [Natural Earth 1:110m Admin 0](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/), public domain.
+
+The surrounding atlas imagery uses the same GIBS layer and date. The lower-resolution EPSG:4326 export extends from 11.5–75.5°E and 11.5–53.5°N so tall screens retain geographical context.

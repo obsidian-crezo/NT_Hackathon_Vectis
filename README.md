@@ -6,7 +6,9 @@ A short browser strategy game inspired by the Mesopotamian Marshes of southern I
 
 Open `index.html` in a browser, or run `python -m http.server 8000` from the project folder and visit `http://localhost:8000`. The game uses plain HTML, CSS and JavaScript. Save slots are stored in your browser. Audio starts muted.
 
-Drag the historical map to pan, scroll or pinch to zoom, and press `/` to hide or restore the interface. Keyboard controls include arrow keys and `+`/`−`. Camera buttons provide zoom, tilt and reset. The campaign overlays are illustrative renderings of game indices.
+Drag the historical map to pan, scroll or pinch to zoom, and press `/` to hide or restore the interface. Keyboard controls include arrow keys and `+`/`−`. Overview fits the country; Wetlands opens the separate historical detail map. Select a numbered region to fly to it. Layers switches between illustrative habitat and the source image. The campaign overlays are illustrative renderings of game indices.
+
+Deferring work adds an overdue repair. Each outstanding repair costs one water and one habitat point each following season. A funded works order clears one repair for the next season. Older saves retain their original rules.
 
 The final ledger charts all eight seasons. Its recovery target is a game benchmark. The lab starts from its demonstration baseline unless you choose to use the completed campaign’s values.
 
@@ -24,6 +26,7 @@ Run `node tests/model.cjs` to check every campaign path and the lab's extreme in
 $tools = Join-Path $env:TEMP 'marshes-browser-tools'
 npm install --prefix $tools playwright-core --no-audit --no-fund
 $env:NODE_PATH = Join-Path $tools 'node_modules'
+$env:MARSHES_URL = 'http://localhost:8000' # with the local server running
 node tests/browser.cjs
 ```
 

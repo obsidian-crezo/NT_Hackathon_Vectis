@@ -37,3 +37,23 @@ for(let mask=0;mask<16;mask++){
 }
 console.log({counts,rejected,labExtremeCases:16});
 `, ctx);
+
+vm.runInContext(`
+const tally={};let impossible=0;
+for(let n=0;n<6561;n++){
+ let v=initial,h=[],code=n;
+ for(const t of campaign){
+  const i=code%3;code=Math.floor(code/3);
+  assert(project(v,t,t.choices[2],h,3));
+  const next=project(v,t,t.choices[i],h,3);
+  if(!next){impossible++;break}
+  assert.deepEqual(next,project(v,t,t.choices[i],h,3));
+  assert(next.every(x=>x>=0&&x<=100));
+  h.push({choice:i});v=next;
+ }
+ if(h.length===8){const e=ending(v,3);tally[e]=(tally[e]||0)+1}
+}
+console.log({v5:tally,impossible});
+assert.equal(Object.values(tally).reduce((a,b)=>a+b)+impossible,6561);
+assert(Object.keys(tally).length===3);
+`,ctx);
