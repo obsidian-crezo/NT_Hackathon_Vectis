@@ -1,4 +1,7 @@
 # Asset credits
 
+- `marshes-1972.png`: USGS EROS Earthshots, Landsat 1 MSS false-colour mosaic acquired **1–2 August 1972**, paths/rows 178/38 and 179/39, covering the Mesopotamian Marshes and surrounds. Credit U.S. Geological Survey. [Earthshots record](https://eros.usgs.gov/earthshots/mesopotamian-marshes-iraq) · [Original unlabelled PNG](https://eros.usgs.gov/sites/eros.usgs.gov/files/2022-09/1972_IraqIntro.png) · [USGS reuse policy](https://www.usgs.gov/faqs/are-usgs-reportspublications-copyrighted). USGS-produced material is in the US public domain. The source file is unchanged, with SHA-256 `1D3A7B286503835B8881F497DF0DCC5D95C0EDBCD1CC3CBEC21856C3D1D4F695`. The game crops to the viewport and adds display grading, approximate hand-traced masks and schematic markers. The masks are artistic, with no remote sensing classification or measurements.
+
 - Office illustration (`office.png`): generated for this project with OpenAI ImageGen and downsampled at runtime. Fictional scene. Content licence pending team confirmation.
-- Wetland scene, portraits, schematic and interface sounds: generated at runtime by project code with AI assistance. No historical photographs, external fonts or third-party audio are bundled.
+- Wetland scene, portraits, schematic and interface sounds: generated at runtime by project code with AI assistance.
+- `marshes-2002.jpg` and `marshes-2007.jpg`: NASA Earth Observatory satellite images by Robert Simmon and Jesse Allen using NASA Goddard LAADS data. Delivered at reduced width, with no other edits. [Source and original captions](https://science.nasa.gov/earth/earth-observatory/reclaiming-mesopotamias-marshes-38409/) · [NASA media usage guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/).

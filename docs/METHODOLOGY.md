@@ -2,6 +2,8 @@
 
 The game implements a deterministic campaign and a separate illustrative lab. The campaign adds seasonal and action changes to four bounded indices. The lab starts at 60/100 and steps eight times using the equations shown in its Advanced model panel. Those coefficients are invented. No calibration, physical water balance or historical reconstruction has been performed.
 
+New campaigns use the revised cost and seasonal tables. Several early decisions carry a disclosed benefit into a later season. The lowest of water, biodiversity and wellbeing determines which ending appears, with thresholds of 70 and 48. Existing saves keep their original rules and thresholds. These rules and indices are fictional.
+
 **Future physical model proposal**
 
 The handoff proposes three starting equations:

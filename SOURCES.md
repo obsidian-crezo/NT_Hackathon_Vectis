@@ -2,10 +2,10 @@
 
 ## In-game historical record
 
-Accessed 12 December 2026. The game uses text and a fictional schematic. No imagery from these sources is reproduced.
+Accessed 12 December 2026. The reveal includes NASA Earth Observatory satellite imagery dated 5 February 2002 and 8 February 2007. See [asset credits](assets/CREDITS.md) for attribution and usage terms. The inspectable map is an original schematic.
 
 - NASA Earth Observatory, [Reclaiming Mesopotamia’s Marshes](https://science.nasa.gov/earth/earth-observatory/reclaiming-mesopotamias-marshes-38409/) (2009). Supports the account of deliberate drainage under Saddam Hussein and reflooding after his government fell.
-- USGS EROS, [Mesopotamian Marshes Iraq](https://eros.usgs.gov/earthshots/mesopotamian-marshes-iraq) (undated). Landsat imagery documents shrinkage and partial recovery. Identifies the Hammar, Central and Hawizeh systems.
+- USGS EROS, [Mesopotamian Marshes Iraq](https://eros.usgs.gov/earthshots/mesopotamian-marshes-iraq) (undated). Landsat imagery documents shrinkage and partial recovery. Identifies the Hammar, Central and Hawizeh systems. Its 1–2 August 1972 Landsat 1 MSS mosaic forms the campaign map. The game layers are illustrative.
 - United Nations in Iraq, [The Mesopotamian Marshes: A World Heritage on the Brink](https://iraq.un.org/en/308406-mesopotamian-marshes-world-heritage-brink) (15 January 2026). Supports the description of continuing water scarcity and pressures on fishing and herding.
 
 ## Research leads from the handoff

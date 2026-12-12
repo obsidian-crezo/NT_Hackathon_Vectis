@@ -4,7 +4,7 @@ globalThis.campaign = [
     "title": "The first report",
     "speaker": "Hassan",
     "season": "Spring",
-    "report": "The channels are shallow. Some boats can no longer reach the market.",
+    "report": "The market boat came back empty. There’s a bend it can no longer get around.",
     "choices": [
       {
         "label": "Repair a community water channel",
@@ -47,7 +47,7 @@ globalThis.campaign = [
     "title": "A hotter season",
     "speaker": "Noor",
     "season": "Summer",
-    "report": "The heat is putting pressure on the wetlands. We need to protect what remains.",
+    "report": "The shallows warmed early. If we lose another reed bed, the young fish will have nowhere to shelter.",
     "choices": [
       {
         "label": "Restore a small wetland habitat",
@@ -90,7 +90,7 @@ globalThis.campaign = [
     "title": "The market",
     "speaker": "Mariam",
     "season": "Autumn",
-    "report": "People want dependable livelihoods, not another promise.",
+    "report": "The market is open again. That matters only if people can afford to keep coming.",
     "choices": [
       {
         "label": "Support local fishing cooperatives",
@@ -133,7 +133,7 @@ globalThis.campaign = [
     "title": "Maintenance",
     "speaker": "Omar",
     "season": "Winter",
-    "report": "Small repairs now could prevent bigger problems later.",
+    "report": "I walked the gates at dawn. There’s one I can still fix before it sticks for good.",
     "choices": [
       {
         "label": "Maintain water infrastructure",
@@ -176,7 +176,7 @@ globalThis.campaign = [
     "title": "A returning bird",
     "speaker": "Noor",
     "season": "Spring",
-    "report": "Some birds have returned. Recovery is possible, but it is uneven.",
+    "report": "I saw a bird land where we used to see nothing but mud. I wrote down the place.",
     "choices": [
       {
         "label": "Restore native vegetation",
@@ -219,7 +219,7 @@ globalThis.campaign = [
     "title": "Scarcity returns",
     "speaker": "Mariam",
     "season": "Summer",
-    "report": "The dry season is here again. We need a plan that lasts beyond this month.",
+    "report": "The water queue was there before sunrise. People are asking what will happen when the tankers leave.",
     "choices": [
       {
         "label": "Fund emergency water services",
@@ -262,7 +262,7 @@ globalThis.campaign = [
     "title": "Working together",
     "speaker": "Omar",
     "season": "Autumn",
-    "report": "The river connects communities beyond this office. Cooperation matters.",
+    "report": "I brought three chairs into this office. The people upstream have agreed to sit down with us.",
     "choices": [
       {
         "label": "Fund a joint water-monitoring programme",
@@ -305,7 +305,7 @@ globalThis.campaign = [
     "title": "The next chapter",
     "speaker": "Hassan",
     "season": "Winter",
-    "report": "What happens when the next person takes your chair?",
+    "report": "I’ve left my key beside yours. What should I tell the person who opens this door next?",
     "choices": [
       {
         "label": "Establish a restoration maintenance fund",
