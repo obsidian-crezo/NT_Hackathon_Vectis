@@ -1,6 +1,6 @@
 # THE MARSHES REMEMBER design toolkit
 
-Use the project-specific [design skill](design-skill/SKILL.md) for interface work and [RESOURCES.md](RESOURCES.md) for the compatibility-reviewed reference library.
+This file records the visual direction and main screens planned for the game.
 
 ## Visual direction
 

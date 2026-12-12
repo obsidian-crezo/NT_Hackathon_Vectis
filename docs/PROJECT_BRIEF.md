@@ -47,9 +47,8 @@ The restoration lab may use Monte Carlo scenarios for uncertain rainfall and inf
 - Provide seasonal report panels, a persistent state bar, decision cards, a map or canvas area, and a clear final reveal.
 - Use a muted olive and charcoal palette, earthy tones, cinematic landscape imagery, and minimal interface chrome. Reference points include Papers, Please, Terra Nil, and Suzerain; do not copy their art, wording, or interface.
 - Support keyboard use, visible focus, readable contrast, reduced motion, mobile layouts from 360 px, and touch targets of at least 44 px.
-- Plan for Arabic translation and right-to-left layout.
 - Do not frame the deliberate drainage as a neutral water-management error or make historical harm a reward condition.
 
 ## Scope and open work
 
-The handoff proposes an 8–12 turn story, a short play session, a historical reveal, and a restoration lab. These are product-design proposals, not measured results or fixed requirements. The team still needs to choose the story, approve the fictional scenario, gather sources and observations, define the model, get stakeholder input, validate results, plan Arabic translation, and decide on offline and low-bandwidth support.
+The handoff proposes an 8–12 turn story, a short play session, a historical reveal, and a restoration lab. These are product-design proposals, not measured results or fixed requirements. The team still needs to choose the story, approve the fictional scenario, gather sources and observations, define the model, get stakeholder input, validate results, and decide on offline and low-bandwidth support.

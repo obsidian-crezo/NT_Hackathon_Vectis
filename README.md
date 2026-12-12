@@ -1,90 +1,59 @@
 # THE MARSHES REMEMBER
 
-THE MARSHES REMEMBER is a planned browser game about the unfinished recovery of Iraq’s Mesopotamian Marshes. The proposed experience has seasonal choices in a fictional, unnamed region, followed by historical context and a comparison with documented events. A restoration lab is also planned; it has not been built.
+THE MARSHES REMEMBER is a planned browser strategy game about Iraq’s Mesopotamian Marshes. It follows a fictional region through a series of seasonal decisions, then puts that story beside the real history.
 
-## Status
+**Status: Prototype in planning. The game and simulation are not built yet.**
 
-This repository is a documentation and design scaffold; the playable game has not been implemented. The scenario will be fictionalized, the model is not validated, and source-code and content licences are pending confirmation.
+## Where the project stands
 
-Historical evidence, model assumptions, and fictional story elements must stay distinct. The player’s decisions belong to a counterfactual scenario; they are not presented as the cause of documented events. Historical references remain **UNVERIFIED, check before citing** until checked against the source and its scope.
+| Part | Status |
+|---|---|
+| Game | Not built; this repository contains the planning documents and design guidance. |
+| Simulation | Proposed equations only. The model has not been calibrated or validated. |
+| Historical research | Sources still need to be checked against the claims they are meant to support. |
+| Licences | Software and content licence choices are waiting for team confirmation. |
 
-## Playing the game
+There is no `index.html` to open yet. The game is intended to use plain HTML, CSS, and JavaScript, with no backend or build step.
 
-When the prototype exists, open `index.html` in a browser. The file is not present yet. For local development, serve the project folder:
+## The idea
 
-macOS:
+Players would begin in an unnamed fictional region and make choices as conditions change from season to season. The story would later identify the Mesopotamian Marshes and distinguish the player’s imagined timeline from documented history.
+
+The historical premise is that the Iraqi government deliberately drained much of the marshes during the 1990s. That was deliberate policy, not a water-management mistake. The claim and the dates in the project brief are **unverified** and must be checked against reliable sources before the game presents them as fact. See [the project brief](docs/PROJECT_BRIEF.md) and [the source list](SOURCES.md).
+
+## After the headlines
+
+The project is meant to give the marshes’ unfinished recovery more context than a simple story about water levels. Its planned narrative will connect environmental change, policy, and community life while keeping the fictional playthrough separate from the historical record. The game is not built, and no educational impact has been measured.
+
+## Project files
+
+| File | What it’s for |
+|---|---|
+| [Project brief](docs/PROJECT_BRIEF.md) | Story direction, historical context, and open questions |
+| [Methodology](docs/METHODOLOGY.md) | Proposed model and a validation plan; no results yet |
+| [Ethics notes](docs/ETHICS.md) | Draft guidance for handling the history and its effects |
+| [Sources](SOURCES.md) | Candidate references, not yet verified for specific claims |
+| [Data provenance](DATA_PROVENANCE.md) | What to record before adding observations or other data |
+| [Design toolkit](DESIGN_TOOLKIT.md) | Visual direction and planned game screens |
+
+## Working on it
+
+There isn’t a playable build or test suite yet. When the browser entry point is added, you’ll be able to run the project from its folder with:
 
 ```sh
-cd /path/to/NT_Hackathon_Vectis
 python -m http.server 8000
 ```
 
-Linux:
+Then open `http://localhost:8000`. For now, see [Contributing](CONTRIBUTING.md) for how to propose changes to the planning materials.
 
-```sh
-cd /path/to/NT_Hackathon_Vectis
-python -m http.server 8000
-```
+## A note on evidence
 
-Windows PowerShell:
+Historical figures and dates in the brief are marked **UNVERIFIED, check before citing**. Model equations are proposals, not findings or forecasts. Fictional dialogue and scenarios should be labelled as fiction, and simulated outcomes should not be presented as a replay of history.
 
-```powershell
-Set-Location C:\path\to\NT_Hackathon_Vectis
-py -m http.server 8000
-```
+## Credits and reuse
 
-Then open `http://localhost:8000`.
-
-## Planned folder layout
-
-```text
-index.html       Browser entry point (planned)
-style.css        Layout, colors, and motion (planned)
-game.js          Rendering and turn flow (planned)
-story.js         Fictional reports and dialogue (planned)
-simulation.js    Model state and scenario logic (planned)
-history.js       Sourced historical reveal (planned)
-assets/          Landscapes and other licensed assets (planned)
-data/            Observations with provenance records (planned)
-tests/           Model and interaction checks (planned)
-docs/            Brief, methodology, ethics, and sources
-design-skill/    Reusable game-interface design guidance
-archive/         Preserved material from the earlier project direction
-```
-
-## Data and sources
-
-No observational data is currently included. Future data files must identify their source, date range, collection method, licence, verification status, and whether they are placeholders. See [DATA_PROVENANCE.md](DATA_PROVENANCE.md). The team-supplied source links are listed in [SOURCES.md](SOURCES.md); they have not yet been checked for the claims they may support.
-
-## Model in plain terms
-
-The planned model tracks water volume, salt mass, and a vegetation state. These equations are starting forms only; their parameters, units, boundary conditions, and links between systems still need review.
-
-```text
-V_next = V + inflow + precipitation - outflow - evaporation
-C = salt mass / water volume
-dN/dt = r*N*(1-N/K)
-```
-
-The population equation is **uncalibrated**. A Monte Carlo restoration lab is planned to compare strategies over shared uncertain scenarios. No model result should be called a forecast or validated estimate until validation has been completed and documented.
-
-## What is missing
-
-- Model validation and a comparison with a simple baseline.
-- Arabic translation and review of right-to-left layouts.
-- Verified observations and historical references.
-- Stakeholder input from people connected to the marshes and restoration work.
-- Offline and low-bandwidth support.
-- A dynamic landscape and its text alternatives.
-
-## Contributing
-
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before proposing changes. Historical claims need a source. Fictional material must be labelled.
+AI assistance was used to draft and organize project documentation. The team should review the writing and verify every historical claim. The source list is for reference; no third-party game code, images, or audio have been added. Contributor credits and licence choices still need team confirmation.
 
 ## Licence
 
-The source-code licence is a placeholder in [LICENSE](LICENSE). The planned content licence is described in [CONTENT_LICENSE.md](CONTENT_LICENSE.md). Neither placeholder should be treated as confirmed until the team fills in its ownership details and approves it.
-
-## Acknowledgements
-
-Placeholder: add contributors, community reviewers, research partners, and asset creators after they have agreed to be named.
+The software licence in [LICENSE](LICENSE) and proposed content licence in [CONTENT_LICENSE.md](CONTENT_LICENSE.md) are placeholders. The team needs to confirm the choices and copyright holders before release.

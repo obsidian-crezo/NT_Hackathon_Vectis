@@ -23,5 +23,4 @@ Restoration decisions must not be framed as rewards for historical harm. Consequ
 - Check historical wording and translations with qualified sources and, where possible, community reviewers.
 - Label fictional characters, model assumptions, and placeholder data.
 - Keep source links beside the claims they support.
-- Review Arabic translation and right-to-left layouts with fluent readers before release.
 - Do not claim educational or policy impact without evaluation evidence and stakeholder input.
