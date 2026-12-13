@@ -1,12 +1,12 @@
 # The Marshes Remember
 
-A browser strategy game set in the Mesopotamian Marshes of southern Iraq. You have eight seasons to manage water, habitat, a limited budget and community wellbeing.
+**[Play The Marshes Remember in your browser](https://obsidian-crezo.github.io/NT_Hackathon_Vectis/?v=ddb75e473d)**
 
-[Play the game](https://obsidian-crezo.github.io/NT_Hackathon_Vectis/)
+You have eight seasons and a limited budget to help restore the Mesopotamian Marshes of southern Iraq. Which repairs can wait, and who will feel the consequences?
 
 ## Gameplay
 
-Listen to residents, explore the wetlands and choose one order each season. A repair you put off today can cost you next season. At the end, compare your decisions with the historical record.
+Listen to residents’ reports and explore the interactive satellite map. Preview how each order affects water, habitat, your budget and community wellbeing, then choose one per season. After the final season, compare your decisions with the historical record.
 
 ## After the Headlines
 
