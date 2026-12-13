@@ -113,10 +113,19 @@ function stopSpeaker() {
   card.remove();
   target.style.opacity = '';
 }
+const queuedVoices = new Map();
+function preloadVoice(turn) {
+  if (!turn || !settings.voices || !settings.sound || !settings.volume || queuedVoices.has(turn.id)) return;
+  const clip = new Audio('assets/voices/' + turn.id + '.wav');
+  clip.preload = 'auto';
+  queuedVoices.set(turn.id, clip);
+}
 function introduce(turn) {
   const target = app.querySelector('.report-brief .portrait');
   if (!target || !settings.voices || !settings.sound || !settings.volume || document.hidden) return;
-  const audio = new Audio('assets/voices/' + turn.id + '.wav');
+  preloadVoice(turn);
+  const audio = queuedVoices.get(turn.id);
+  queuedVoices.delete(turn.id);
   audio.volume = Math.pow(settings.volume / 100, 0.19);
   const card = document.createElement('button');
   card.className = 'speaker-card';
@@ -162,7 +171,7 @@ function introduce(turn) {
       typed.textContent = '“' + line;
       report.replaceChildren(typed, tail);
     };
-    scene.write('');
+    scene.write(turn.report.slice(0, 1));
   }
   card.placeSpeaker = () => {
     const box = scene.target.getBoundingClientRect();
@@ -249,14 +258,14 @@ function introduce(turn) {
         { opacity: 1, transform: 'translate(1%,-1%) scale(1.015) rotate(.6deg)', offset: 0.76 },
         { opacity: 1, transform: 'none' },
       ],
-      { duration: 850, easing: 'cubic-bezier(.22,.68,.32,1)' },
+      { duration: 320, easing: 'cubic-bezier(.22,.68,.32,1)' },
     );
     caption.animate(
       [
         { opacity: 0, transform: 'translateX(-14px)' },
         { opacity: 1, transform: 'none' },
       ],
-      { delay: 470, duration: 350, fill: 'backwards', easing: 'ease-out' },
+      { duration: 140, fill: 'backwards', easing: 'ease-out' },
     );
   }
   const tempo = animal
@@ -265,8 +274,13 @@ function introduce(turn) {
         turn.speaker
       ] || 1;
   let opening = 0;
+  const started = performance.now();
+  const duration = frames.length / 30;
   function speakFrame() {
     if (scene !== speakerScene || scene.returning) return;
+    const seconds = (performance.now() - started) / 1000;
+    // Bound the wait if the browser never starts or finishes a clip.
+    if (seconds > duration + 1.5 && !audio.ended) return finish(true);
     const t = audio.currentTime * 30,
       k = Math.floor(t);
     if (scene.write) {
@@ -275,21 +289,15 @@ function introduce(turn) {
       const voiced =
         progress[j] + (j < frames.length ? (progress[j + 1] - progress[j]) * (t - k) : 0);
       const elapsed = audio.currentTime / (audio.duration || frames.length / 30);
-      const fraction = 0.65 * elapsed + (0.35 * voiced) / (progress.at(-1) || 1);
+      // Keep typing during buffering, without moving backwards when audio starts.
+      const synced = 0.65 * elapsed + (0.35 * voiced) / (progress.at(-1) || 1);
+      const fraction = Math.max(synced, seconds / duration);
       const n = Math.min(turn.report.length, Math.floor(turn.report.length * fraction * 1.035) + 1);
       if (scene.line.length < n) scene.write(turn.report.slice(0, n));
     }
-    if (motionOff()) {
-      if (scene.write) {
-        audio.ontimeupdate = () => {
-          const fraction = Math.min(1, audio.currentTime / (audio.duration || 1));
-          scene.write(
-            scene.report.slice(0, Math.max(1, Math.floor(scene.report.length * fraction))),
-          );
-        };
-      }
-      return;
-    }
+    if (audio.ended) return;
+    requestAnimationFrame(speakFrame);
+    if (motionOff() || !audio.currentTime) return;
     const sample = (i) => parseInt(frames[i] || '0', 16) / 15;
     opening += (sample(k) * (1 - t + k) + sample(k + 1) * (t - k) - opening) * 0.46;
     ctx.clearRect(0, 0, face.width, face.height);
@@ -345,16 +353,11 @@ function introduce(turn) {
       }
       ctx.restore();
     }
-    requestAnimationFrame(speakFrame);
   }
-  // Start in the same user gesture that opened the report. A pre-roll timeout
-  // delayed the first line and could make the browser reject voice playback.
+  speakFrame();
   audio
     .play()
-    .then(() => {
-      syncMusic();
-      speakFrame();
-    })
+    .then(syncMusic)
     .catch(() => {
       if (scene === speakerScene) stopSpeaker();
     });
@@ -748,6 +751,7 @@ function render(focus = true) {
     app.innerHTML = `<section class="hero"><div class="title-console"><span class="title-rule" aria-hidden="true"></span><h1>The Marshes<br>Remember</h1><p>The water returned. What comes next?</p>${nav(button('New Game', 'new', 'primary'), button('Continue', 'continue'), button('Archive', 'archive'), button('Past runs', 'runs'), button('Settings', 'settings'), button('Credits', 'credits'))}</div><a class="classroom-entry" href="classroom.html">Classroom mode</a><div class="title-frame" aria-hidden="true"></div></section>${warning ? '<p class="quiet">' + warning + '</p>' : ''}`;
   clearTimeout(introTimer);
   if (isOffice) {
+    preloadVoice(campaign[run.history.length]);
     app.innerHTML = office();
     typeOpeningLine();
     if (intro && !motionOff()) {
@@ -788,6 +792,8 @@ function render(focus = true) {
         })
         .join('');
       const memory = run.rules >= 2 ? delayed(turn, run.history).text : '';
+      if (!effect) preloadVoice(visitors[turn.id]);
+      preloadVoice(campaign[index + 1]);
       const guest = effect && visitors[turn.id],
         speaker = guest || turn;
       const content = `<section class="report-brief">
