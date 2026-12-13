@@ -2,9 +2,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const read = name => fs.readFileSync(path.join(__dirname, '..', 'js', name), 'utf8');
-const ctx = vm.createContext({assert, console});
-vm.runInContext(read('campaign.js') + '\n' + read('model.js') + `
+const read = (name) => fs.readFileSync(path.join(__dirname, '..', 'js', name), 'utf8');
+const ctx = vm.createContext({ assert, console });
+vm.runInContext(
+  read('campaign.js') +
+    '\n' +
+    read('model.js') +
+    `
 const counts = {};
 let rejected = 0;
 for (let sequence=0; sequence<3**8; sequence++) {
@@ -36,9 +40,12 @@ for(let mask=0;mask<16;mask++){
   assert(rows.flat().every(n=>Number.isFinite(n)&&n>=0&&n<=100));
 }
 console.log({counts,rejected,labExtremeCases:16});
-`, ctx);
+`,
+  ctx,
+);
 
-vm.runInContext(`
+vm.runInContext(
+  `
 const tally={};let impossible=0;
 for(let n=0;n<6561;n++){
  let v=initial,h=[],code=n;
@@ -56,4 +63,6 @@ for(let n=0;n<6561;n++){
 console.log({v5:tally,impossible});
 assert.equal(Object.values(tally).reduce((a,b)=>a+b)+impossible,6561);
 assert(Object.keys(tally).length===3);
-`,ctx);
+`,
+  ctx,
+);

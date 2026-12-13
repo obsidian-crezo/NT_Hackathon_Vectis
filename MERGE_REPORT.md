@@ -15,3 +15,7 @@ All three commands exited successfully.
 - node tests/model.cjs covered 6,208 affordable paths and 16 lab extremes.
 - node tests/browser.cjs passed seven Edge viewport sizes, including dialogue timing, reed growth, camera movement, timed intro and keyboard return.
 - node tests/ending.cjs passed five viewport sizes, all three outcomes and save reloads.
+
+## Submission update
+
+Merged 3c7fe38 into 47d01af. Kept the submission README, consolidated credits, moved image paths, asset cleanup and interactive code. Resolved map conflicts by applying the shoreline and forecast changes to the new renderer. The latest submission removed the project licence files. The earlier versions remain in Git history.

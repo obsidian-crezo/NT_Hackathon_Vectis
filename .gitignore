@@ -4,3 +4,15 @@ Thumbs.db
 .idea/
 node_modules/
 exports/
+
+.env
+.env.*
+*.log
+*.tmp
+*.swp
+__pycache__/
+.cache/
+coverage/
+test-results/
+playwright-report/
+screenshots/
