@@ -23,6 +23,12 @@ terrain.prepend(baseRaster);
 const countryLine=new Image();countryLine.alt='';countryLine.src='assets/country-outline.svg';
 countryLine.style.cssText='position:absolute;left:-3000px;top:-1750px;width:5250px;height:3750px;max-width:none;z-index:3;pointer-events:none';
 terrain.append(countryLine);
+// Same geographic bounds as level 2, sampled at twice the density.
+const detail=new Image();
+detail.alt='';detail.draggable=false;
+detail.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 4px),transparent),linear-gradient(transparent,#000 26px,#000 calc(100% - 9px),transparent);mask-composite:intersect';
+detail.src='assets/detail-2004.png';
+detail.decode().then(()=>terrain.append(detail)).catch(()=>{}); // Local tiles remain the fallback.
 const tiles=new Map();
 function paintTiles(c){
  const scale=c.zoom;
@@ -47,6 +53,9 @@ function paintTiles(c){
  }
 }
 plane.querySelector('.world-markers').innerHTML=worldRegions.map((r,i)=>'<button class="world-pin'+(i===1?' pin-west':'')+'" data-action="inspect'+i+'" style="left:'+r.x/10+'%;top:'+r.y/9.66+'%" aria-label="Inspect '+r.name+' · '+r.label+'"><span class="pin-point" aria-hidden="true"></span><span>'+r.label+'<small>MARSHES</small></span></button>').join('');
+// Labels stay at native screen resolution throughout camera movement.
+const markers=plane.querySelector('.world-markers');
+world.append(markers);
 document.body.prepend(world);
 const worldCredit=document.createElement('div');
 worldCredit.id='world-credit';
@@ -76,7 +85,12 @@ function constrain(c){
 function cameraPaint(){
  constrain(painted);paintTiles(painted);
  plane.style.setProperty('--map-zoom',String(painted.zoom));
- plane.style.setProperty('--map-pin-scale',String(Math.min(9.5,1/Math.max(.1,painted.zoom))));
+ markers.classList.toggle('distant',painted.zoom<.45);
+ worldRegions.forEach(({x,y},i)=>{
+  const pin=markers.children[i];
+  pin.style.left=Math.round(innerWidth/2+painted.x+(x-500)*painted.zoom)+'px';
+  pin.style.top=Math.round(innerHeight/2+painted.y+(y/966-.5)*750*painted.zoom)+'px';
+ });
  plane.style.transform='translate(-50%,-50%) translate('+painted.x+'px,'+painted.y+'px) scale('+painted.zoom+')';
  plane.classList.toggle('distant',painted.zoom<.45);countryLine.style.opacity=String(Math.max(0,Math.min(1,(.6-painted.zoom)*4)));
 }
@@ -288,7 +302,7 @@ function syncWorld(open,resources){
   previousResources=[...resources];drawHabitat(resources);
   plane.style.setProperty('--water-alpha',.12+.28*resources[0]/100);
   plane.style.setProperty('--reed-alpha',.06+.28*resources[2]/100);
-  plane.style.setProperty('--community-alpha',.35+.6*resources[3]/100);
+  markers.style.setProperty('--community-alpha',.35+.6*resources[3]/100);
  }
  world.querySelectorAll('.world-pin').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===activeRegion)));
  cameraUpdate();applyHud();
@@ -296,8 +310,9 @@ function syncWorld(open,resources){
 function applyHud(){
  const hud=document.querySelector('#hud');if(!hud)return;
  hud.hidden=hudHidden;
+ if(hudHidden)stopSpeaker();
 
- plane.querySelector('.world-markers').hidden=hudHidden||world.classList.contains('fallback');
+ markers.hidden=hudHidden||world.classList.contains('fallback');
  worldCredit.querySelector('button').hidden=!hudHidden;
 }
 function toggleHud(){

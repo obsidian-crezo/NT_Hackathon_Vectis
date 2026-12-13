@@ -27,3 +27,13 @@ Character portraits are original procedural illustrations of fictional character
 [Cinzel](https://github.com/google/fonts/tree/main/ofl/cinzel) and [Source Sans 3](https://github.com/google/fonts/tree/main/ofl/sourcesans3) are bundled as local variable TTF fonts. Their SIL Open Font License notices are included in [assets/fonts](fonts/). Map interface glyphs and seeded habitat textures are original project graphics.
 
 The field interface also includes [Alegreya Sans](https://github.com/google/fonts/tree/main/ofl/alegreyasans) and [IBM Plex Sans Condensed](https://github.com/google/fonts/tree/main/ofl/ibmplexsanscondensed). Both are bundled locally with their SIL Open Font License notices.
+
+## Report audio and detail layer
+
+The eight English dialogue clips were synthesized locally using sherpa-onnx and Piper en_GB-vctk-medium. Speaker IDs are 95 (Hassan), 107 (Noor), 90 (Mariam), and 82 (Omar). The crowd cue mixes filtered fragments of these clips. Training corpus: [CSTR VCTK Corpus, Yamagishi, Veaux and MacDonald](https://datashare.ed.ac.uk/handle/10283/3443), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+detail-2004.png is a 1600 by 1200 [NASA GIBS Blue Marble export](https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=BlueMarble_NextGeneration&STYLES=&FORMAT=image/png&CRS=EPSG:4326&BBOX=30,45,33,49&WIDTH=1600&HEIGHT=1200) at the same geographic bounds as the detail tiles above. The larger export samples the same MODIS composite.
+
+Additional Piper VCTK visitors: Layla (85), Sami (60). Camel and sheep calls are original synthesized effects.
+
+Mina’s cow call, the seasonal and completion cues and the original background score are synthesized for this game. Report speech is rendered in phrases with individual pacing.
