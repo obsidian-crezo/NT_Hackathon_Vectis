@@ -13,6 +13,7 @@ function load(i){
     const choice=campaign[j].choices[h?.choice];
     const after=choice&&project(before,campaign[j],choice,s.history.slice(0,j),s.rules??1);
     if(!after||!bounded(h.after)||after.some((n,k)=>n!==h.after[k]))return null;
+    h.before=before.slice();
     before=after;
   }
   if((['reveal','outcome'].includes(s.phase)&&s.history.length!==8)||(s.phase==='report'&&s.history.length===8)||(s.phase==='effect'&&!s.history.length)||(s.phase==='letter'&&s.history.length))return null;
@@ -24,6 +25,7 @@ const savedSettings=read('settings',{});
 const settings={
  motion:savedSettings.motion===true,
  quality:savedSettings.quality==='low'?'low':'high',
+ liveCaptions:savedSettings.liveCaptions!==false,
  text:['instant','standard'].includes(savedSettings.text)?savedSettings.text:'standard',
  sound:savedSettings.sound!==false, voices:savedSettings.voices!==false,
  volume:Number.isFinite(savedSettings.volume)?clamp(savedSettings.volume):50, music:savedSettings.music!==false
@@ -42,6 +44,7 @@ let speakerScene,actionAudio,sceneDelay;
 function stopSpeaker(){
  if(!speakerScene)return;
  const {card,audio,target}=speakerScene;
+ speakerScene.write?.(speakerScene.report);
  speakerScene=null;
  clearTimeout(sceneDelay);window.removeEventListener('resize',card.placeSpeaker);audio.pause();syncMusic();card.remove();target.style.opacity='';
 }
@@ -69,10 +72,30 @@ function introduce(turn){
  // Count voiced frames so the caption waits through pauses.
  const progress=[0];
  for(const value of frames)progress.push(progress.at(-1)+(value==='0'?0:1));
- if(motionOff()||settings.text==='instant')words.textContent=turn.report;
+ const typing=settings.liveCaptions;
+ if(!typing)words.textContent=turn.report;
  card.setAttribute('aria-label','Skip '+turn.speaker+'’s report');
  document.body.append(card);
- const scene=speakerScene={target,audio,card};
+ const scene=speakerScene={target,audio,card,report:turn.report};
+ if(typing){
+  words.className='speaking-now';
+  scene.write=line=>{
+   scene.line=line;
+   words.textContent=line;
+   const writing=line.length<turn.report.length;
+   words.classList.toggle('typing-live',writing);
+   const report=app.querySelector('.report-brief .dialogue-line');
+   if(!report||report.classList.contains('instant'))return;
+   report.setAttribute('aria-label',turn.report);
+   const tail=document.createElement('span');
+   tail.style.visibility='hidden';tail.textContent=turn.report.slice(line.length)+'”';
+   const typed=document.createElement('span');
+   typed.classList.toggle('typing-live',writing);
+   typed.textContent='“'+line;
+   report.replaceChildren(typed,tail);
+  };
+  scene.write('');
+ }
  card.placeSpeaker=()=>{
   const box=scene.target.getBoundingClientRect();
   const edge=scene.target.closest('.field-report').getBoundingClientRect().top;
@@ -86,15 +109,19 @@ function introduce(turn){
  const finish=()=>{
   if(speakerScene!==scene||scene.returning)return;
   caption.style.opacity='0';
-  scene.returning=true;clearTimeout(sceneDelay);audio.pause();ctx.drawImage(art,0,0);
+  scene.write?.(scene.report);scene.returning=true;clearTimeout(sceneDelay);audio.pause();ctx.drawImage(art,0,0);
   if(motionOff()||!scene.target.offsetWidth)return stopSpeaker();
-  face.style.transform='';
   const start=face.getBoundingClientRect(),opacity=getComputedStyle(card).opacity;
+  face.style.transform='';
   card.getAnimations().forEach(a=>a.cancel());
   const from=face.getBoundingClientRect(),to=scene.target.getBoundingClientRect();
   const fit=rect=>'translate('+(rect.left-from.left)+'px,'+(rect.top-from.top)+'px) scale('+rect.width/from.width+','+rect.height/from.height+')';
   card.style.pointerEvents='none';
-  const travel=card.animate([{transform:fit(start)},{transform:fit(to),filter:'none'}],
+  const arc={left:start.left+(to.left-start.left)*.35+start.width*.075,
+   top:start.top+(to.top-start.top)*.35,width:start.width*.69+to.width*.31};
+  const travel=card.animate([{transform:fit(start)},
+   {transform:fit(arc)+' rotate(2deg)',offset:.4},
+   {transform:fit(to),filter:'none'}],
    {duration:900,easing:'cubic-bezier(.42,0,.18,1)',fill:'forwards'});
   travel.onfinish=()=>{if(scene===speakerScene)stopSpeaker()};
   function crossfade(){
@@ -108,26 +135,51 @@ function introduce(turn){
   crossfade();
  };
  card.onclick=audio.onended=audio.onerror=finish;
- if(!motionOff())card.animate([
-  {opacity:0,transform:'translateY(14px)'},
-  {opacity:1,transform:'none'}
- ],{duration:850,easing:'ease-in-out'});
+ if(!motionOff()){
+  card.animate([
+   {opacity:0,transform:'translate(-12%,22%) scale(.84) rotate(-3deg)'},
+   {opacity:1,transform:'translate(1%,-1%) scale(1.015) rotate(.6deg)',offset:.76},
+   {opacity:1,transform:'none'}
+  ],{duration:850,easing:'cubic-bezier(.22,.68,.32,1)'});
+  caption.animate([{opacity:0,transform:'translateX(-14px)'},{opacity:1,transform:'none'}],
+   {delay:470,duration:350,fill:'backwards',easing:'ease-out'});
+ }
+ const tempo=animal?1.4:({Hassan:.84,Noor:1.18,Mariam:1.04,Omar:.92,Layla:1.25,Sami:1.1}[turn.speaker]||1);
  let opening=0;
  function speakFrame(){
-  if(scene!==speakerScene||scene.returning||motionOff())return;
+  if(scene!==speakerScene||scene.returning)return;
   const t=audio.currentTime*30,k=Math.floor(t);
-  const fraction=progress[Math.min(k+1,frames.length)]/progress.at(-1);
-  if(settings.text!=='instant'){
-   const line=turn.report.slice(0,Math.ceil(turn.report.length*fraction*1.05));
-   if(words.textContent!==line)words.textContent=line;
+  if(scene.write){
+   // Blend elapsed speech with voiced frames so pauses slow the cursor without bursts.
+   const j=Math.min(k,frames.length);
+   const voiced=progress[j]+(j<frames.length?(progress[j+1]-progress[j])*(t-k):0);
+   const elapsed=audio.currentTime/(audio.duration||frames.length/30);
+   const fraction=.65*elapsed+.35*voiced/(progress.at(-1)||1);
+   const n=Math.min(turn.report.length,Math.floor(turn.report.length*fraction*1.035)+1);
+   if(scene.line.length<n)scene.write(turn.report.slice(0,n));
   }
+  if(motionOff()){requestAnimationFrame(speakFrame);return}
   const sample=i=>parseInt(frames[i]||'0',16)/15;
   opening+=((sample(k)*(1-t+k)+sample(k+1)*(t-k))-opening)*.46;
   ctx.clearRect(0,0,face.width,face.height);
   ctx.drawImage(art,0,0);
-  if(animal){
-   opening*=.72+.28*Math.sin(t*.82);
-   face.style.transform='rotate('+(-4*opening)+'deg) translateY('+(-2*opening)+'%)';
+  const phase=audio.currentTime*tempo;
+  if(animal)opening*=.72+.28*Math.sin(t*.82);
+  const tilt=Math.sin(phase*2.4)*(animal?2.6:1.3)-opening*(animal?4:1.2);
+  const lift=Math.sin(phase*3.2)*.8+opening*(animal?2:1.1);
+  face.style.transform='translateY('+(-lift)+'%) rotate('+tilt+'deg)';
+  const blink=Math.max(0,1-Math.abs(phase%2.85-1.18)/.095);
+  if(blink){
+   const y=animal?34:42;
+   ctx.save();ctx.scale(6,6);
+   for(const x of animal?[35,61]:[39,60]){
+    const r=animal?6:5,h=animal?6:2.5;
+    ctx.fillStyle=animal?'#9b7459':'#aa795b';ctx.beginPath();
+    ctx.ellipse(x,y,r,h,0,0,Math.PI*2);ctx.fill();
+    const lid=Math.max(.38,h*(1-blink));
+    ctx.drawImage(art,(x-r)*6,(y-h)*6,r*12,h*12,x-r,y-lid,r*2,lid*2);
+   }
+   ctx.restore();
   }
   if(opening>.05){
    ctx.save();ctx.scale(6,6);
@@ -146,27 +198,23 @@ function introduce(turn){
   audio.play().then(()=>{syncMusic();speakFrame()}).catch(()=>{if(scene===speakerScene)stopSpeaker()});
  },turn.role?1600:1150);
 }
-// Original desert theme: slow strings, reed calls and a low drum.
-let musicBus,musicTimer,beat=0,windBus;
+// A slow air bed with sparse, distant reed bird calls.
+let windBus,birdTimer;
 function startWind(){
  const ctx=audioContext,rate=ctx.sampleRate;
- const noise=ctx.createBuffer(1,rate*17,rate),samples=noise.getChannelData(0);
+ const noise=ctx.createBuffer(1,rate*20,rate),samples=noise.getChannelData(0);
+ let low=0;
  for(let i=0;i<samples.length;i++){
-  const t=i/rate;
-  const gust=Math.max(0,Math.sin(t*1.11)+.45*Math.sin(t*1.85));
-  samples[i]=(Math.random()*2-1)*(.13+.55*gust)*Math.min(1,t,17-t);
+  low=.985*low+.015*(Math.random()*2-1);
+  samples[i]=low*(.68+.12*Math.sin(Math.PI*i/(rate*5))+.08*Math.sin(Math.PI*i/(rate*10)));
  }
  const breeze=ctx.createBufferSource(),air=ctx.createBiquadFilter();
  breeze.buffer=noise;breeze.loop=true;
- air.type='bandpass';air.frequency.value=680;air.Q.value=.85;
- const drift=ctx.createOscillator(),depth=ctx.createGain();
- drift.frequency.value=.083;depth.gain.value=290;
- drift.connect(depth).connect(air.frequency);
+ air.type='highpass';air.frequency.value=105;
  windBus=ctx.createGain();windBus.gain.value=0;
  breeze.connect(air).connect(windBus).connect(ctx.destination);
- drift.start();breeze.start();
+ breeze.start();
 }
-const melody=[220,0,233.08,277.18,0,293.66,0,0,329.63,0,293.66,277.18,0,233.08,220,0,146.83,0,0,220,0,196,185,0,155.56,0,146.83,0,0,0,0,0];
 function scoreTone(bus,hz,delay,length,volume,attack,wave='sine',end=hz){
  const start=audioContext.currentTime+delay;
  const osc=audioContext.createOscillator(),env=audioContext.createGain();
@@ -179,36 +227,21 @@ function scoreTone(bus,hz,delay,length,volume,attack,wave='sine',end=hz){
 }
 function syncMusic(){
  if(!audioContext)return;
- const audible=settings.sound&&settings.volume>0&&!document.hidden;
+ const audible=!filmActive&&settings.music&&settings.sound&&settings.volume>0&&!document.hidden;
  const speaking=speakerScene&&!speakerScene.audio.paused;
  if(audible&&!windBus)startWind();
- windBus?.gain.setTargetAtTime(audible?settings.volume/100*(speaking ? .045 : .14):0,audioContext.currentTime,audible ? .45 : .04);
- if(!settings.music||!settings.sound||!settings.volume||document.hidden){
-  clearInterval(musicTimer);musicTimer=null;
-  if(musicBus)musicBus.gain.setTargetAtTime(0,audioContext.currentTime,.06);
-  return;
- }
- if(!musicBus){
-  musicBus=audioContext.createGain();musicBus.gain.value=0;
-  musicBus.connect(audioContext.destination);
- }
- musicBus.gain.setTargetAtTime(settings.volume/100*(speaking ? .055 : .17),audioContext.currentTime,.25);
- if(musicTimer)return;
- function playBeat(){
-  if(audioContext.state!=='running')return;
-  const step=beat++%melody.length,f=melody[step];
-  if(step%8===0){
-   const bass=[73.42,58.27,65.41,73.42][step/8];
-   scoreTone(musicBus,bass,0,7,.58,1.4,'triangle');
-   scoreTone(musicBus,bass*1.5,.32,6.5,.32,1.8);
+ windBus?.gain.setTargetAtTime(audible?settings.volume/100*(speaking ? .085 : .26):0,audioContext.currentTime,audible ? .65 : .035);
+ if(!audible){clearTimeout(birdTimer);birdTimer=null;return}
+ if(birdTimer)return;
+ function birds(){
+  if(!speakerScene&&audioContext.state==='running'){
+   const f=1500+Math.random()*500;
+   scoreTone(windBus,f,0,.24,.042,.055,'sine',f*1.25);
+   scoreTone(windBus,f*1.17,.29,.4,.034,.06,'sine',f*.83);
   }
-  if([0,6,8,16,22,24,27].includes(step))scoreTone(musicBus,115,0,.92,.66,.016,'sine',39);
-  if(!f)return;
-  scoreTone(musicBus,f*.987,0,3.7,.51,.39,'triangle',f*1.012);
-  scoreTone(musicBus,f*2,.06,2.9,.12,.52);
-  scoreTone(musicBus,f,.63,3,.095,.34);
+  birdTimer=setTimeout(birds,12500+Math.random()*14000);
  }
- musicTimer=setInterval(playBeat,840);playBeat();
+ birdTimer=setTimeout(birds,5500);
 }
 function syncAudio(){
  syncMusic();
@@ -408,6 +441,8 @@ function activateSeasonReadout(root,season=0){
  update();
 }
 function render(focus=true){
+ if(filmActive)return;
+ if(screen==='campaign'&&run.phase==='effect'&&run.history.length===8)prepareFilm();
  syncAudio();
  document.body.classList.toggle('still',settings.motion);
  document.body.classList.toggle('instant-text',settings.text==='instant');
@@ -436,12 +471,13 @@ function render(focus=true){
  else if(screen==='campaign'){
   const effect=run.phase==='effect', index=run.history.length-(effect?1:0), turn=campaign[index], last=run.history.at(-1);
   const base=`<header class="strip"><div class="season-block"><strong>${turn?'Year '+turn.year+' / '+turn.season+' · '+(index+1)+'/8':'Campaign complete'}</strong><span class="season-ticks" aria-hidden="true">${Array.from({length:8},(_,step)=>'<i class="'+(step<=index?'filled':'')+'"></i>').join('')}</span></div>${stats(run.resources)}${nav(button('Settings','settings'),button('Menu','menu'))}</header>`;
-  if(run.phase==='reveal')app.innerHTML=base+`<article class="paper shell documentary">
-   <header><span class="eyebrow">Historical record</span><h2>The place behind the story</h2></header>
+  if(run.phase==='reveal')app.innerHTML=`<article class="paper shell documentary">
+   <header><div class="record-actions">${button('Settings','settings')}${button('Menu','menu')}</div><span class="eyebrow">After the Headlines</span><h2>The place behind the story</h2>
+    <p>You served as a fictional local administrator. In southern Iraq, Saddam Hussein’s government used drainage in part to punish the Marsh Arabs for joining rebellions. Families were forced from their homes. <a href="https://www.hrw.org/legacy/backgrounder/mena/marsharabs1.htm">Human Rights Watch</a> · <a href="https://science.nasa.gov/earth/earth-observatory/reclaiming-mesopotamias-marshes-38409/">NASA</a></p></header>
    <nav aria-label="Evidence chapters" class="nav documentary-nav">
-    <a href="#place">01 · Southern Iraq</a><a href="#record">02 · Your campaign beside history</a><a href="#continuing">03 · The crisis today</a>
+    <a href="#parallel">01 · Compare decisions</a><a href="#place">02 · Southern Iraq</a><a href="#record">03 · Evidence</a><a href="#continuing">04 · The crisis today</a>${button('Replay film','watch-film')}${button('Read outcome','outcome','primary')}
    </nav>
-   <section class="documentary-chapter" id="place"><h3>The Mesopotamian Marshes</h3>
+   ${parallelRecord(run)}<section class="documentary-chapter" id="place"><h3>The Mesopotamian Marshes</h3>
     <p>This is the landscape that inspired the campaign. The Mesopotamian Marshes lie in southern Iraq.</p>
     <figure class="early-evidence"><img src="assets/marshes-1972.png" alt="False-colour Landsat mosaic of the marshes in August 1972"><figcaption>1–2 August 1972 · Landsat 1 MSS · USGS EROS</figcaption></figure>
     ${map()}<a href="#record">Continue to the historical record ↓</a>
@@ -457,7 +493,7 @@ function render(focus=true){
   else if(run.phase==='outcome'){
    const title=ending(run.resources,run.rules??1);
    const closing={'A foundation for recovery':'Hassan brings the office key back wrapped in a market receipt. For the first time in two years, the boat made both crossings.','A fragile recovery':'Mariam leaves a list beside the key. There are names against the jobs that are done and names against the ones still waiting.','Unfinished work':'Omar leaves the last repair marked in red. Whoever comes next will need the records of what you tried and what the budget could not cover.'}[title];
-   app.innerHTML=`<article class="paper shell results"><span class="eyebrow">Campaign complete</span><h2>${title}</h2><p>${closing}</p>${resultsLedger(run.history,run.rules??1)}<p><strong>Overdue repairs:</strong> ${run.rules===3?backlog(run.history):'Not tracked in this save'}. <a href="classroom.html#post">Take the optional learning check</a></p><details><summary>Decision timeline</summary><ol>${run.history.map((h,i)=>`<li>${campaign[i].season} · ${campaign[i].choices[h.choice].label} <small>(${describe(h.before,h.after)})</small></li>`).join('')}</ol></details>${nav(button('Explore history','archive'),button('Restoration laboratory','lab','primary'),button('Replay','replay'),button('Main menu','menu'))}</article>`;
+   app.innerHTML=`<article class="paper shell results"><span class="eyebrow">Campaign complete</span><h2>${title}</h2><p>${closing}</p>${resultsLedger(run.history,run.rules??1)}<p><strong>Overdue repairs:</strong> ${run.rules===3?backlog(run.history):'Not tracked in this save'}. <a href="classroom.html#post">Take the optional learning check</a></p><details><summary>Decision timeline</summary><ol>${run.history.map((h,i)=>`<li>${campaign[i].season} · ${campaign[i].choices[h.choice].label} <small>(${describe(h.before,h.after)})</small></li>`).join('')}</ol></details>${closingWords(title)}${nav(button('Historical record','record-again'),button('Restoration laboratory','lab','primary'),button('Replay','replay'),button('Main menu','menu'))}</article>`;
   }else{
    const draft=turn.choices[selected], forecast=draft&&project(run.resources,turn,draft,run.history,run.rules??1);
    const choices=turn.choices.map((choice,i)=>{
@@ -485,13 +521,17 @@ function render(focus=true){
    app.querySelector('[data-action="zoom-out"]').setAttribute('aria-label','Zoom out');
    app.querySelector('[data-action="zoom-in"]').setAttribute('aria-label','Zoom in');
    applyHud();
-   app.querySelector('.field-report').addEventListener('click',e=>e.target.closest('.dialogue-line')?.classList.add('instant'));
+   app.querySelector('.field-report').addEventListener('click',e=>{
+    const line=e.target.closest('.dialogue-line');
+    if(line){line.textContent='“'+speaker.report+'”';line.classList.add('instant')}
+   });
    if(mapEntry){world.classList.remove('map-entry');void world.offsetWidth;world.classList.add('map-entry');app.querySelector('#hud').classList.add('arrive');mapEntry=false}
 
    portrait(speaker.speaker,effect);
    if((!effect||guest)&&changedScene)introduce(speaker);
    else if(speakerScene){
     speakerScene.target=app.querySelector('.report-brief .portrait');
+    speakerScene.write?.(speakerScene.line);
     speakerScene.target.style.opacity=speakerScene.fade??'0';
     speakerScene.card.placeSpeaker();
    }
@@ -500,7 +540,13 @@ function render(focus=true){
  }
  if(screen==='lab'){renderLab();activateSeasonReadout(app)}
 
- if(nextScreen==='outcome')activateSeasonReadout(app);
+ if(nextScreen==='reveal'){bindRecord();if(changedScene)window.scrollTo(0,0)}
+ if(nextScreen==='outcome'){activateSeasonReadout(app);window.scrollTo(0,0)}
+ if(['outcome','reveal'].includes(nextScreen))app.querySelectorAll('img').forEach(img=>{
+  const unavailable=()=>{img.hidden=true;img.closest('figure')?.classList.add('unavailable')};
+  img.addEventListener('error',unavailable);
+  if(img.complete&&!img.naturalWidth)unavailable();
+ });
  draw();
  if(changedScene&&!motionOff()&&['office','reveal','lab'].includes(nextScreen)){
   const accent=document.createElement('div');accent.className='scene-sweep';document.body.append(accent);
@@ -800,7 +846,7 @@ function renderLab(target=app){
  const series=compare?[rows,compare.rows]:[rows];
  const colours=['#8ec1c6','#b3c694','#f0cd8b'];
  const chart=series.map((set,j)=>colours.map((colour,i)=>`<polyline fill="none" stroke="${colour}" stroke-width="2" ${j?'stroke-dasharray="5 4"':''} points="${set.map((row,k)=>`${26+k*36},${112-row[i]}`).join(' ')}"/>`).join('')).join('');
- target.innerHTML=`<article class="shell"><span class="eyebrow">Illustrative sandbox</span><h2>Restoration laboratory</h2><p>Starting indices (water, biodiversity, wellbeing): ${labInitial.join(' / ')}. Inputs and coefficients are invented indices. The model omits salinity, upstream operations, local differences, uncertainty and economic constraints.</p>${nav(button("Baseline","preset0"),button("Dry season","preset1"),button("Recovery effort","preset2"),...(run?.history.length===8?[button("Use campaign values","lab-campaign")]:[]))}<div class="lab-grid">${labels.map((l,i)=>`<label>${l} <output id="val${i}">${inputs[i]}</output>/100<input type="range" aria-label="${l}" min="0" max="100" value="${inputs[i]}" data-input="${i}"></label>`).join('')}</div><details id="advanced"><summary>Advanced model</summary><p>Water = clamp(W + a × inflow − b × evaporation − c × demand). Habitat = clamp(B + d × (new water − B) + e × effort). Wellbeing = clamp(C + 0.10 × (new water − C) + f × effort). One step represents an illustrative season. This model uses no physical flow or storage units.</p>${coefficients.map((v,i)=>`<label>Coefficient ${'abcdef'[i]} <input type="number" min="0" max="1" step=".01" value="${v}" data-coefficient="${i}"></label>`).join('')}</details>${nav(button('Run eight seasons','calculate','primary'),button('Pin comparison','compare'),button('Reset','reset'),button('Export CSV','csv'),button('Return','lab-back'))}<p>Water (blue), biodiversity (green), wellbeing (sand).${compare?' Dashed lines show the pinned scenario.':''}</p><svg class="chart" viewBox="0 0 340 130" aria-label="Eight season index trends. Exact values follow in the table." role="img"><g fill="#e8dcc0" font-size="8" font-family="monospace"><text x="2" y="15">100</text><text x="7" y="64">50</text><text x="12" y="114">0</text><text x="25" y="124">0</text><text x="148" y="124">Season</text><text x="310" y="124">8</text></g><path d="M25 10V112H320 M25 62H320" fill="none" stroke="#cabfa7" stroke-opacity=".55"/>${chart}</svg><table><caption>Scenario indices out of 100</caption><thead><tr><th>Step</th><th>Water</th><th>Biodiversity</th><th>Wellbeing</th></tr></thead><tbody>${series.map((set,j)=>set.map((row,i)=>`<tr><th>${j?'Pinned':'Current'} ${i}</th>${row.map(n=>'<td>'+n.toFixed(1)+'</td>').join('')}</tr>`).join('')).join('')}</tbody></table>${strategyComparison()}</article>`;
+ target.innerHTML=`<article class="shell"><span class="eyebrow">Illustrative sandbox</span><h2>Restoration laboratory</h2><p>Starting indices (water, biodiversity, wellbeing): ${labInitial.join(' / ')}. Inputs and coefficients are invented indices. The model omits salinity, upstream operations, local differences, uncertainty and economic constraints.</p>${nav(button("Baseline","preset0"),button("Dry season","preset1"),button("Recovery effort","preset2"),...(run?.history.length===8?[button("Use campaign values","lab-campaign")]:[]))}<div class="lab-grid">${labels.map((l,i)=>`<label>${l} <output id="val${i}">${inputs[i]}</output>/100<input type="range" aria-label="${l}" min="0" max="100" value="${inputs[i]}" data-input="${i}"></label>`).join('')}</div><details id="advanced"><summary>Advanced model</summary><p>Water = clamp(W + a × inflow − b × evaporation − c × demand). Habitat = clamp(B + d × (new water − B) + e × effort). Wellbeing = clamp(C + 0.10 × (new water − C) + f × effort). One step represents an illustrative season. This model uses no physical flow or storage units.</p>${coefficients.map((v,i)=>`<label>Coefficient ${'abcdef'[i]} <input type="number" min="0" max="1" step=".01" value="${v}" data-coefficient="${i}"></label>`).join('')}</details>${nav(button('Run eight seasons','calculate','primary'),button('Pin comparison','compare'),button('Reset','reset'),button('Export CSV','csv'),button('Return','lab-back'))}<p>Water (blue), biodiversity (green), wellbeing (sand).${compare?' Dashed lines show the pinned scenario.':''}</p><svg class="chart" viewBox="0 0 340 130" aria-label="Eight season index trends. Exact values follow in the table." role="img"><g fill="#e8dcc0" font-size="8"><text x="2" y="15">100</text><text x="7" y="64">50</text><text x="12" y="114">0</text><text x="25" y="124">0</text><text x="148" y="124">Season</text><text x="310" y="124">8</text></g><path d="M25 10V112H320 M25 62H320" fill="none" stroke="#cabfa7" stroke-opacity=".55"/>${chart}</svg><table><caption>Scenario indices out of 100</caption><thead><tr><th>Step</th><th>Water</th><th>Biodiversity</th><th>Wellbeing</th></tr></thead><tbody>${series.map((set,j)=>set.map((row,i)=>`<tr><th>${j?'Pinned':'Current'} ${i}</th>${row.map(n=>'<td>'+n.toFixed(1)+'</td>').join('')}</tr>`).join('')).join('')}</tbody></table>${strategyComparison()}</article>`;
 }
 let labFrom='menu';
 function refreshPlot(){
@@ -815,7 +861,8 @@ document.addEventListener('input',event=>{
  const e=event.target;
  if(e.dataset.input!==undefined){inputs[+e.dataset.input]=+e.value;document.querySelector('#val'+e.dataset.input).textContent=e.value;refreshPlot()}
  if(e.dataset.coefficient!==undefined&&e.value!==''){coefficients[+e.dataset.coefficient]=Math.max(0,Math.min(1,+e.value));refreshPlot()}
- if(e.dataset.setting){settings[e.dataset.setting]=e.type==='checkbox'?e.checked:e.tagName==='SELECT'?e.value:+e.value;write('settings',settings);syncAudio();document.body.classList.toggle('still',settings.motion);document.body.classList.toggle('instant-text',settings.text==='instant');}
+ if(e.dataset.setting){settings[e.dataset.setting]=e.type==='checkbox'?e.checked:e.tagName==='SELECT'?e.value:+e.value;if(e.dataset.setting==='liveCaptions'&&!settings.liveCaptions)speakerScene?.write?.(speakerScene.report);
+ write('settings',settings);syncAudio();document.body.classList.toggle('still',settings.motion);document.body.classList.toggle('instant-text',settings.text==='instant');}
 });
 document.addEventListener('click',event=>{
  const a=event.target.closest('button[data-action]')?.dataset.action;if(!a){event.target.closest('.dialogue-line')?.classList.add('instant');return;}
@@ -823,7 +870,7 @@ document.addEventListener('click',event=>{
  if(/^choice[0-2]$/.test(a)&&run?.phase==='report'){selected=+a.at(-1);render(false);app.querySelector('[data-action="'+a+'"]').focus();return}
  if(/^(new|continue|overwrite)[0-2]$/.test(a)){
   const i=+a.at(-1);dialog.close();
-  if(a.startsWith('continue')){const saved=load(i);if(saved){run=saved;slot=i;screen='campaign';intro='';officeVisit=false;hudHidden=false;activeRegion=0;resetCamera();selected=-1;render()}}
+  if(a.startsWith('continue')){const saved=load(i);if(saved){run=saved;slot=i;screen='campaign';intro='';officeVisit=false;hudHidden=false;activeRegion=0;resetCamera();selected=-1;render();if(run.phase==='reveal'&&run.filmSeen===false)playFinalFilm()}}
   else start(i,a.startsWith('overwrite'));return;
  }
  switch(a){
@@ -875,7 +922,7 @@ document.addEventListener('click',event=>{
   syncWorld(true,run.resources);surveyRegion(activeRegion);return;}
 
  case 'settings':modal('Settings',`<div class="preferences">
-  <fieldset><legend>Audio</legend><label><input data-setting="sound" type="checkbox" ${settings.sound?'checked':''}> Sound</label><label><input data-setting="voices" type="checkbox" ${settings.voices?'checked':''}> Character voices</label><label><input data-setting="music" type="checkbox" ${settings.music?'checked':''}> Background music</label><label>Volume <input data-setting="volume" type="range" min="0" max="100" value="${settings.volume}"></label></fieldset>
+  <fieldset><legend>Audio</legend><label><input data-setting="sound" type="checkbox" ${settings.sound?'checked':''}> Sound</label><label><input data-setting="voices" type="checkbox" ${settings.voices?'checked':''}> Character voices</label><label><input data-setting="liveCaptions" type="checkbox" ${settings.liveCaptions?'checked':''}> Type dialogue as characters speak</label><label><input data-setting="music" type="checkbox" ${settings.music?'checked':''}> Ambience and film score</label><label>Volume <input data-setting="volume" type="range" min="0" max="100" value="${settings.volume}"></label></fieldset>
   <fieldset><legend>Motion</legend><label><input data-setting="motion" type="checkbox" ${settings.motion?'checked':''}> Reduce motion</label><label>Map effects <select data-setting="quality"><option value="high" ${settings.quality==="high"?"selected":""}>Full</option><option value="low" ${settings.quality==="low"?"selected":""}>Low</option></select></label></fieldset>
   <fieldset><legend>Text</legend><label>Dialogue speed <select data-setting="text"><option value="standard" ${settings.text==="standard"?"selected":""}>Standard</option><option value="instant" ${settings.text==="instant"?"selected":""}>Instant</option></select></label></fieldset>
   <fieldset><legend>Controls</legend><p>Drag to pan. Scroll or pinch to zoom. Press / to toggle the HUD and 1–3 to select an order.</p>${button('Reset camera','reset-camera')}</fieldset>
@@ -898,12 +945,16 @@ document.addEventListener('click',event=>{
   const cue=selected===worksChoice[i]?'repair':/meeting|community|cooperatives/i.test(t.choices[selected].label)?'crowd':/water|channel/i.test(t.choices[selected].label)?'water':'paper';
   run.history.push({turnId:t.id,choiceId:t.choices[selected].id,choice:selected,before,after,actualDelta:after.map((n,i)=>n-before[i])});run.resources=after;run.phase='effect';selected=-1;save();render();app.querySelector('.field-report')?.classList.add('decision-landed');sound(cue);if(cue==='repair'&&/channel|water infrastructure/i.test(t.choices[run.history.at(-1).choice].label))setTimeout(()=>sound('water'),430);commitFeedback(before,after);return;}
  case 'next':
-  if(run.phase==='effect')sound('season');
+  if(run.phase==='effect'&&run.history.length<8)sound('season');
   if(run.phase==='effect'&&run.history.length<8)seasonTransition();
   if(run.phase!=='effect')return;
   run.phase=run.history.length===8?'reveal':'report';
-  if(run.phase==='reveal'){write('unlocked',true);const old=read('runs',[]);write('runs',[run.history,...(Array.isArray(old)?old:[])].slice(0,10))}
-  save();break;
+  if(run.phase==='reveal'){run.filmSeen=false;write('unlocked',true);const old=read('runs',[]);write('runs',[run.history,...(Array.isArray(old)?old:[])].slice(0,10))}
+  save();
+  if(run.phase==='reveal'){playFinalFilm();return}
+  break;
+ case 'watch-film':playFinalFilm();return;
+ case 'record-again':run.phase='reveal';save();window.scrollTo(0,0);break;
  case 'share-lesson':{
   const local=location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
   const url=local?new URL('https://github.com/obsidian-crezo/NT_Hackathon_Vectis'):new URL('classroom.html',location.href);
@@ -911,7 +962,7 @@ document.addEventListener('click',event=>{
   awaitShare(url,status);
   return;
  }
- case 'outcome':sound('complete');run.phase='outcome';save();render();if(!motionOff())playEffect(app.querySelector('.results'),[{opacity:.12,clipPath:'inset(46% 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:640,easing:'cubic-bezier(.2,.7,.2,1)'});return;
+ case 'outcome':window.scrollTo(0,0);sound('complete');run.phase='outcome';save();render();if(!motionOff())playEffect(app.querySelector('.results'),[{opacity:.12,clipPath:'inset(46% 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:640,easing:'cubic-bezier(.2,.7,.2,1)'});return;
  case 'replay':slots('new');return;
  case 'lab':labFrom=screen;screen='lab';if(dialog.open)dialog.close();break;
  case 'lab-back':screen=labFrom;break;

@@ -23,3 +23,12 @@ Edge captures cover the campaign, investigation board, forecast, ending and lab.
 The public play URL returned 404. No public demo URL was supplied. The public demo upload remains pending.
 
 Of 16 distinct external Markdown links in SOURCES.md and assets/CREDITS.md, 12 returned HTTP 200. The UNESCO listing and decision, USGS reuse policy and Aqua Republica returned HTTP 403. The decision and USGS policy were also checked through indexed text.
+
+## Cinematic ending · local release checks
+
+The 25-second film and the comparison are local changes. The demo was recorded at 1280 × 720. It follows one campaign through the film, themes, ledger and closing message. The film audio is mixed from the two local tracks. The browser capture after the film is silent.
+
+- The campaign model suite passed. The browser suite passed at 360 × 900, 390 × 844, 1280 × 720, 1366 × 768, 1440 × 900, 1920 × 1080 and 844 × 390. The marker check accounts for labels positioned outside their small mobile pin buttons.
+- The offline ending suite completed all three outcomes through actual orders, checked the eight before/after rows and final values, replayed the film, muted it, paused, read the transcript, skipped, continued by keyboard and simulated a missing historical image. A separate check loaded a completed legacy save without stored before values.
+- Screenshots at 5, 10, 15 and 24 seconds and desktop/mobile results were inspected. Refinements addressed title clipping, the background on reload, condensed text, narrow tables and navigation. Existing campaign overlays stay out of the historical plates.
+- The layout drew on [11 bit studios’ discussion of strategy UI](https://blog.playstation.com/2019/10/10/adapting-frostpunks-complex-city-building-for-ps4-out-tomorrow/). Figma was unavailable. Automated playthroughs do not establish educational impact. No independent learner study was conducted.

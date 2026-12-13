@@ -82,7 +82,7 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
         const overviewStatus=await page.evaluate(()=>{
           const water=document.querySelector('.wet-overlay .patch.water');
           const markers=[...document.querySelectorAll('.world-pin')];
-          return {distant:plane.classList.contains('distant'),water:getComputedStyle(water).visibility,markers:markers.map(marker=>({visibility:getComputedStyle(marker).visibility,width:marker.getBoundingClientRect().width}))};
+          return {distant:plane.classList.contains('distant'),water:getComputedStyle(water).visibility,markers:markers.map(marker=>({visibility:getComputedStyle(marker).visibility,width:Math.max(marker.getBoundingClientRect().width,marker.lastElementChild.getBoundingClientRect().width)}))};
         });
         assert(overviewStatus.distant&&overviewStatus.water!=='hidden'&&overviewStatus.markers.length===3&&overviewStatus.markers.every(marker=>marker.visibility!=='hidden'&&marker.width>=50),'Water and named marsh markers remain legible at country zoom '+JSON.stringify(overviewStatus));
         await page.keyboard.press('/');
@@ -184,6 +184,8 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
           await click('next');
           if(i===3){await page.reload();await click('continue');await click('continue0');}
         }
+        await page.locator('[data-film="5"]').click();
+        await page.locator('[data-film="6"]').click();
         await heading('The place behind the story');
         await capture('reveal');
         await page.locator('.evidence img').first().scrollIntoViewIfNeeded();

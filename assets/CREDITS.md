@@ -37,3 +37,9 @@ detail-2004.png is a 1600 by 1200 [NASA GIBS Blue Marble export](https://gibs.ea
 Additional Piper VCTK visitors: Layla (85), Sami (60). Camel and sheep calls are original synthesized effects.
 
 Mina’s cow call, the seasonal and completion cues and the original background score are synthesized for this game. Report speech is rendered in phrases with individual pacing.
+
+## After the Headlines film and demo
+
+The film reuses the credited USGS and NASA plates above. Opening gameplay uses the 2004 NASA GIBS imagery and fictional overlays. Roman capitals are rasterised at runtime from the local Cinzel font. Body copy uses IBM Plex Sans Condensed. Both include local OFL notices.
+
+The production used AI assistance for code, writing and design. The English narrator in ending-speech.mp3 is synthesized using the same local Piper VCTK model and corpus credit above, speaker 107. The recording uses custom timing and sequencing. The original score in ending-score.mp3 uses procedurally generated tones with decaying harmonics. The demo combines browser footage with the film audio tracks. No third-party music or game artwork was imported.

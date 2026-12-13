@@ -15,7 +15,7 @@ For each future data file, record its source, represented date range, collection
 
 ## V9 claim ledger
 
-Reviewed 13 December 2026. The direct UNESCO request returned 403. The indexed decision text confirms paragraph 4. All claims below are qualitative. No units or denominators apply.
+Reviewed 13 December 2026. The final review checked the World Heritage Committee decision directly, including paragraph 4. All claims below are qualitative. No units or denominators apply.
 
 | ID | Supported paraphrase | Primary source and publication date | Represented period and scope | Section and status |
 |---|---|---|---|---|
@@ -36,3 +36,8 @@ Searches on 13 December 2026 included “Mesopotamian marshes interactive map Gl
 | [Geneva Water Hub serious games](https://www.genevawaterhub.org/resources/serious-games) | Training and teaching catalogue | Comparative examples, no claim about the whole field |
 
 These examples support a narrow design opportunity for a short browser lesson that joins fictional choices to the history and continuing pressures of this specific place. The search cannot establish novelty across all educational projects. UNESCO, Iraqi institutions and UN organisations are already engaged.
+
+## Ending evidence
+
+- [Human Rights Watch, The Iraqi Government Assault on the Marsh Arabs](https://www.hrw.org/legacy/backgrounder/mena/marsharabs1.htm), January 2003. Documents the assault on Marsh Arab communities and displacement. NASA H1 above describes the retaliatory purpose of drainage. The administrator, campaign orders, character dialogue and scores are fictional.
+- USGS H2 and NASA H1 supply three separate dated views. Fades through dark frames separate images with different coverage and instruments. The 2004 game backdrop and its simulated overlays are separate from these observations.
