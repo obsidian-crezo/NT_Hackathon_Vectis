@@ -100,13 +100,14 @@ function playFinalFilm() {
     cue = -1;
   const [speech, score] = tracks;
   let followSpeech = false;
-  speech.onplaying = () => {
-    if (paused || muted || t >= 25) return;
-    if (!followSpeech) speech.currentTime = t;
-    followSpeech = true;
+  let playbackId = 0;
+  function releaseNarration() {
+    followSpeech = false;
+    speech.pause();
     start = performance.now() - t * 1000;
-  };
+  }
   function audio() {
+    const id = ++playbackId;
     start = performance.now() - t * 1000;
     followSpeech = !paused && !muted && settings.voices && settings.volume > 0 && t < 25;
     tracks.forEach((track, i) => {
@@ -122,8 +123,14 @@ function playFinalFilm() {
         track.pause();
         return;
       }
+      if (track === score && followSpeech && t === 0) {
+        score.pause();
+        return;
+      }
       track.currentTime = t;
-      track.play().catch(() => {});
+      track.play().catch(() => {
+        if (id === playbackId && track === speech) releaseNarration();
+      });
     });
   }
   function paint() {
@@ -155,7 +162,7 @@ function playFinalFilm() {
     }
     const end = filmCues[index + 1]?.[0] ?? 27;
     Array.from(title.children).forEach((span, i) => {
-      span.style.opacity = still ? 1 : Math.min(ramp(age - i * 0.29), ramp(end - t));
+      span.style.opacity = still ? 1 : Math.min(index === 0 ? 1 : ramp(age - i * 0.29), ramp(end - t));
     });
     const note =
       p < 0
@@ -210,15 +217,22 @@ function playFinalFilm() {
   }
   function tick(now) {
     // Keep the pictures on the narrator's clock, including during buffering.
-    if (followSpeech && (speech.error || speech.ended || now - start - t * 1000 > 2000)) {
-      followSpeech = false;
-      start = now - t * 1000;
+    // Hold the opening title until narration starts. If playback fails,
+    // finish silently and prevent a late voice from starting on another slide.
+    if (followSpeech && (speech.error || speech.ended || now - start - t * 1000 > 12000)) {
+      releaseNarration();
     }
     if (followSpeech) {
       const previous = t;
       t = Math.min(25, speech.currentTime);
+      if (previous === 0 && t > 0 && settings.music) {
+        score.currentTime = t;
+        score.play().catch(() => {});
+      }
       if (speech.currentTime > previous) start = now - t * 1000;
-      if (!score.paused && Math.abs(score.currentTime - t) > 0.25) score.currentTime = t;
+      if (!score.paused && Math.abs(score.currentTime - t) > 0.25) {
+        score.currentTime = t;
+      }
     } else {
       t = Math.min(25, Math.max(t, (now - start) / 1000));
     }
@@ -248,7 +262,7 @@ function playFinalFilm() {
   };
   const finishFilm = () => {
     cancelAnimationFrame(frame);
-    speech.onplaying = null;
+    playbackId++;
     tracks.forEach((a) => a.pause());
     document.removeEventListener('visibilitychange', hide);
     root.remove();
