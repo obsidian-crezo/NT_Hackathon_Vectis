@@ -34,8 +34,23 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
         if(width===390){await click('skip-intro')}else{await click('wake');await click('wake')}
         await click('chair');await heading('The chair');await close();
         await capture('office');
-        await click('open-letter');await heading('On your desk');await capture('letter');await click('report');
-        await heading('The first report');
+        await click('open-letter');await heading('On your desk');await capture('letter');
+        await page.evaluate(()=>{
+          window.__speakerPlayDeltas=[];
+          window.__speechRequestAt=0;
+          document.addEventListener('click',event=>{
+            if(event.target.closest('[data-action="report"]'))window.__speechRequestAt=performance.now();
+          },true);
+          const play=HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play=function(...args){
+            if(this.src.includes('/assets/voices/'))window.__speakerPlayDeltas.push(performance.now()-window.__speechRequestAt);
+            return play.apply(this,args);
+          };
+        });
+        await click('report');await heading('The first report');
+        await page.waitForFunction(()=>window.__speakerPlayDeltas.length>0);
+        assert((await page.evaluate(()=>window.__speakerPlayDeltas[0]))<150,'Character voice starts without an opening pause');
+        await page.locator('.speaker-card').waitFor({state:'detached',timeout:15000});
         await page.evaluate(()=>window.baselinePlane=document.querySelector('#world-plane'));
         const worldBounds=await page.locator('#world-viewport').boundingBox();
         assert.deepEqual(worldBounds,{x:0,y:0,width,height});
@@ -107,6 +122,13 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
         for(const v of [10,90]){
           await page.evaluate(v=>drawHabitat([v,60,v,60]),v);const patch=await page.locator('.water.patch').first().boundingBox();assert(patch.width>previousWidth);previousWidth=patch.width;await capture('coverage-'+v);
         }
+        await page.evaluate(()=>drawHabitat([10,60,10,60]));
+        const marshesAtLowWater=await page.locator('.reeds.patch').evaluateAll(paths=>paths.map(p=>{const r=p.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}}));
+        await page.evaluate(()=>drawHabitat([90,60,90,60]));
+        const marshesAtHighWater=await page.locator('.reeds.patch').evaluateAll(paths=>paths.map(p=>{const r=p.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}}));
+        assert.equal(marshesAtLowWater.length,2,'Both reed marshes have a habitat overlay');
+        assert(marshesAtHighWater.every((r,i)=>r.width>marshesAtLowWater[i].width&&r.height>marshesAtLowWater[i].height),'Both reed marshes grow with habitat decisions');
+        assert(marshesAtHighWater.every((r,i)=>Math.abs(r.x+r.width/2-(marshesAtLowWater[i].x+marshesAtLowWater[i].width/2))<1&&Math.abs(r.y+r.height/2-(marshesAtLowWater[i].y+marshesAtLowWater[i].height/2))<1),'Both reed marsh overlays grow around their own centres');
         await page.evaluate(()=>drawHabitat(run.resources));
         if(width===1280){
           const drift=await page.evaluate(async()=>{

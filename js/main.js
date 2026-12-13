@@ -40,13 +40,13 @@ const visitors={
  6:{id:'cow',speaker:'Mina',role:'Cow',report:'Moooo!'},
  7:{id:'sami',speaker:'Sami',role:'Boatman',report:'I’ve been rowing this route for thirty years. Even the ducks ask me for directions.'}
 };
-let speakerScene,actionAudio,sceneDelay;
+let speakerScene,actionAudio,speechEndPause;
 function stopSpeaker(){
  if(!speakerScene)return;
  const {card,audio,target}=speakerScene;
  speakerScene.write?.(speakerScene.report);
  speakerScene=null;
- clearTimeout(sceneDelay);window.removeEventListener('resize',card.placeSpeaker);audio.pause();syncMusic();card.remove();target.style.opacity='';
+ clearTimeout(speechEndPause);window.removeEventListener('resize',card.placeSpeaker);audio.pause();syncMusic();card.remove();target.style.opacity='';
 }
 function introduce(turn){
  const target=app.querySelector('.report-brief .portrait');
@@ -108,9 +108,9 @@ function introduce(turn){
  target.style.opacity='0';
   const finish=(skip=false)=>{
   if(speakerScene!==scene||scene.returning)return;
-  if(!skip){clearTimeout(sceneDelay);sceneDelay=setTimeout(()=>finish(true),620);return}
+  if(!skip){clearTimeout(speechEndPause);speechEndPause=setTimeout(()=>finish(true),620);return}
   caption.style.opacity='0';
-  scene.write?.(scene.report);scene.returning=true;clearTimeout(sceneDelay);audio.pause();ctx.drawImage(art,0,0);
+  scene.write?.(scene.report);scene.returning=true;clearTimeout(speechEndPause);audio.pause();ctx.drawImage(art,0,0);
   if(motionOff()||!scene.target.offsetWidth)return stopSpeaker();
   const start=face.getBoundingClientRect(),opacity=getComputedStyle(card).opacity;
   face.style.transform='';
@@ -196,9 +196,9 @@ function introduce(turn){
   }
   requestAnimationFrame(speakFrame);
  }
- sceneDelay=setTimeout(()=>{
-  audio.play().then(()=>{syncMusic();speakFrame()}).catch(()=>{if(scene===speakerScene)stopSpeaker()});
- },turn.role?1600:1150);
+ // Start in the same user gesture that opened the report. A pre-roll timeout
+ // delayed the first line and could make the browser reject voice playback.
+ audio.play().then(()=>{syncMusic();speakFrame()}).catch(()=>{if(scene===speakerScene)stopSpeaker()});
 }
 // A slow air bed with sparse, distant reed bird calls.
 let windBus,birdTimer;
