@@ -186,17 +186,14 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
         }
         await page.locator('[data-film="5"]').click();
         await page.locator('[data-film="6"]').click();
-        await heading('The place behind the story');
+        await page.locator('.command').waitFor();
+        await page.waitForTimeout(650);
+        if(width!==1440&&width!==1920)assert.deepEqual((await page.locator('[data-score]').allTextContents()).slice(0,2),['23','92']);
+        await capture('outcome');
+        await page.locator('[data-chapter="2"]').click();
+        await page.waitForFunction(()=>[...document.querySelectorAll('.archive-view img')].every(img=>img.complete&&img.naturalWidth>0));
         await capture('reveal');
-        await page.locator('.evidence img').first().scrollIntoViewIfNeeded();
-        await page.waitForFunction(()=>[...document.querySelectorAll('.evidence img')].every(img=>img.complete&&img.naturalWidth>0));
-        await page.getByRole('heading',{name:'The story is not over'}).waitFor();
-        assert.equal(await page.locator('.crisis-record a[href^="https:"]').count(),2);
-        await page.getByRole('navigation',{name:'Evidence chapters'}).getByRole('link',{name:/crisis today/i}).click();
-        assert.equal(new URL(page.url()).hash,'#continuing');
-        await click('share-lesson');
-        await page.waitForFunction(()=>/copied|github|classroom/.test(document.querySelector('.share-status').textContent));
-
+        await page.getByText('Illustrated field map',{exact:true}).click();
         const field=page.locator('.field-map');
         await field.getByRole('button',{name:'Hawizeh'}).click();
         assert.equal(await field.getByRole('button',{name:'Hawizeh'}).getAttribute('aria-pressed'),'true');
@@ -205,10 +202,9 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
         await page.keyboard.press('Enter');
         assert.equal(await field.getByRole('button',{name:'Hammar'}).getAttribute('aria-pressed'),'true');
         await capture('field-map');
-        await click('outcome');await capture('outcome');
-        const ledger=page.locator('.result-analysis table').first();
-        if(width!==1440&&width!==1920)assert.deepEqual(await ledger.locator('tbody tr').first().locator('td').allTextContents(),['62','23','-39','70','-47']);
-        if(width!==1440&&width!==1920)assert.deepEqual(await ledger.locator('tbody tr').nth(1).locator('td').allTextContents(),['70','92','+22','—','—']);
+        await page.locator('[data-chapter="3"]').click();
+        await click('share-lesson');
+        await page.waitForFunction(()=>/copied|github|classroom/.test(document.querySelector('.share-status').textContent));
         await click('lab');
         const season=page.getByRole('slider',{name:'Inspect season'});
         await season.focus();await page.keyboard.press('End');

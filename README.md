@@ -44,6 +44,6 @@ Use the [classroom guide](classroom.html) for a short lesson, reading alternativ
 
 [Watch the ending demo](docs/ending-demo.mp4) · [Release checks](docs/RELEASE-AUDIT.md)
 
-Finish the eighth season to see the 25-second film. Pause or open Transcript to read at your own pace. Skip goes to the final frame. Continue opens the comparison. A completed campaign can replay the film through Historical record. The comparison offers three themes and expandable orders with actual before and after values. Read outcome opens the final ledger and restoration laboratory link.
+Finish the eighth season to see the 25-second film. Pause or open Transcript to read at your own pace. Skip goes to the final frame. Continue opens Legacy. Select a season on the chart, inspect its order in Decisions, then compare independent dates in History. Choose Replay film in the header to watch again. After the Headlines links to the lab and classroom. The video above shows the earlier ending interface.
 
 Set MARSHES_SCREENSHOTS to a local folder before running the ending suite to keep its captures. The suite runs offline with locally installed Edge and playwright-core.

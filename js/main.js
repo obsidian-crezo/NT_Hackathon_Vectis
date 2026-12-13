@@ -351,48 +351,6 @@ const scene=(hero=false)=>`<canvas class="land" width="320" height="180" role="i
 const letter='<p>The river communities are waiting for your first decision.</p><p>Their reports are on the desk. Listen to them before you decide what comes next.</p><p class="signature">— N.</p>';
 const evidence='<div class="evidence">'+[2002,2007].map(year=>'<figure><img src="assets/marshes-'+year+'.jpg" alt="NASA satellite view of the Mesopotamian Marshes in '+year+'" width="880" loading="lazy"><figcaption>'+(year===2002?'5 February 2002':'8 February 2007')+' · NASA Earth Observatory</figcaption></figure>').join('')+'</div><p class="evidence-credit">Images by Robert Simmon and Jesse Allen. Data from NASA Goddard LAADS.</p>';
 const historical=`<p>This landscape was inspired by the Mesopotamian Marshes of southern Iraq.</p><p><strong>1990s.</strong> Saddam Hussein’s government deliberately drained large areas of the marshes as part of repression of their inhabitants. The drainage displaced communities and devastated wetland habitats. <a href="https://science.nasa.gov/earth/earth-observatory/reclaiming-mesopotamias-marshes-38409/">NASA Earth Observatory · H1</a></p><p><strong>After 2003.</strong> Reflooding led to a partial recovery. <a href="https://eros.usgs.gov/earthshots/mesopotamian-marshes-iraq">USGS Landsat record · H2</a></p><p><strong>Continuing recovery.</strong> Water scarcity still puts fishing, herding and other livelihoods under pressure. <a href="https://iraq.un.org/en/308406-mesopotamian-marshes-world-heritage-brink">United Nations in Iraq</a></p><p>Your choices and characters were fictional. The work of recovery continues.</p>`;
-function personalisedHistory(history, rules){
- const snapshots=[initial,...history.map(entry=>entry.after)];
- const counts={works:0,community:0,deferred:0};
- const decisions=history.map((entry,i)=>{
-  const choice=campaign[i].choices[entry.choice];
-  const category=entry.choice===2?'Deferred maintenance':entry.choice===worksChoice[i]?'Restoration work':'Community support / monitoring';
-  if(entry.choice===2)counts.deferred++;else if(entry.choice===worksChoice[i])counts.works++;else counts.community++;
-  return `<li><span class="personal-season">${i+1}</span><span><small>${campaign[i].season} · ${campaign[i].speaker}</small><strong>${choice.label}</strong></span><em>${category}</em></li>`;
- }).join('');
- const series=[{index:0,name:'Water',colour:'#8dc9d0'},{index:2,name:'Biodiversity',colour:'#b7c98b'},{index:3,name:'Wellbeing',colour:'#e3c184'}];
- const changeOrder=series.map(metric=>({...metric,change:snapshots.at(-1)[metric.index]-initial[metric.index]})).sort((a,b)=>b.change-a.change);
- const standout=changeOrder[0].change>0?`${changeOrder[0].name} had the largest gain in your model (${sign(changeOrder[0].change)} points).`:changeOrder.at(-1).change<0?`${changeOrder.at(-1).name} declined least in your model (${sign(changeOrder.at(-1).change)} points).`:'All three indices ended at their starting values.';
- const y=value=>112-value*.92;
- const lines=series.map(row=>`<polyline style="--series:${row.colour}" points="${snapshots.map((state,i)=>`${32+i*38},${y(state[row.index]).toFixed(1)}`).join(' ')}"/>`).join('');
- const dots=series.map(row=>snapshots.map((state,i)=>`<circle cx="${32+i*38}" cy="${y(state[row.index]).toFixed(1)}" r="2.5" fill="${row.colour}"/>`).join('')).join('');
- const deltas=series.map(({index,name})=>{
-  const first=initial[index],last=snapshots.at(-1)[index],change=last-first;
-  const movement=change>0?'rose':change<0?'fell':'ended where it began';
-  return `<span class="index-result"><small>${name}</small><strong>${first} <b aria-hidden="true">→</b> ${last}</strong><em>${movement}${change===0?'':` ${Math.abs(change)} fictional index ${Math.abs(change)===1?'point':'points'}`}</em></span>`;
- }).join('');
- const policyBoundary=`<p class="policy-boundary"><strong>A necessary distinction.</strong> In your run, you chose restoration ${counts.works} times, community support or monitoring ${counts.community} times, and deferred work ${counts.deferred} times. You played a fictional local administrator. Saddam Hussein’s government pursued deliberate state drainage in the 1990s, at least partly as retaliation for anti-government rebellions by tribes living there. These are different actors, powers and purposes; your campaign does not recreate, represent or morally equate to that repression. <a href="https://science.nasa.gov/earth/earth-observatory/reclaiming-mesopotamias-marshes-38409/">NASA · H1</a></p>`;
- const lesson=counts.deferred>counts.works
-  ?`Your run deferred work in ${counts.deferred} season${counts.deferred===1?'':'s'} and funded restoration in ${counts.works}. ${rules===3?'This version tracks how deferred work can accumulate as a repair backlog.':'This earlier save does not track a repair backlog.'} The contrast is a prompt to notice how recovery depends on sustained care, not a forecast about the real marshes.`
-  :`Your run funded restoration in ${counts.works} season${counts.works===1?'':'s'}, alongside ${counts.community} community-support or monitoring choice${counts.community===1?'':'s'}. The game makes those priorities compete for a limited budget; real restoration also depends on reliable water, local leadership and long-term support.`;
- return `<section class="personal-reckoning" id="reckoning" aria-labelledby="reckoning-title">
-  <header class="reckoning-heading"><span class="eyebrow">After the Headlines · your campaign beside the record</span><h3 id="reckoning-title">Two records. One unfinished recovery.</h3><p>Your eight choices shaped a fictional campaign. The dated images and historical record show a different story, with real people, state power and consequences far beyond this model.</p></header>
-  <div class="reckoning-columns">
-   <article class="reckoning-column player-column"><header><span class="record-index">01 / SIMULATED</span><h4>Your eight-season record</h4><p>Fictional local administrator · model indices, not observations</p></header>
-    <div class="decision-counts"><span><b>${counts.works}</b> restoration</span><span><b>${counts.community}</b> community / monitoring</span><span><b>${counts.deferred}</b> deferred</span></div>
-    <figure class="trajectory"><figcaption>Illustrative indices through the campaign</figcaption><svg viewBox="0 0 340 132" role="img" aria-label="Your fictional water, biodiversity and wellbeing indices across eight seasons"><g class="trajectory-grid"><path d="M32 20H336M32 66H336M32 112H336"/><text x="2" y="23">100</text><text x="10" y="69">50</text><text x="17" y="115">0</text></g>${lines}${dots}<g class="trajectory-seasons"><text x="26" y="128">START</text><text x="169" y="128">S4</text><text x="321" y="128">S8</text></g></svg><div class="trajectory-legend">${series.map(row=>`<span style="--series:${row.colour}">${row.name}</span>`).join('')}</div></figure>
-    <div class="index-results">${deltas}</div><p class="trajectory-reading">${standout} Seasonal pressure, earlier choices and deferred work also affect the line; it is not a measurement of marsh conditions.</p>
-    <details class="personal-decisions"><summary>Read your decisions season by season</summary><ol>${decisions}</ol></details>
-   </article>
-   <article class="reckoning-column history-column"><header><span class="record-index">02 / DOCUMENTED</span><h4>What the historical record shows</h4><p>Mesopotamian Marshes · southern Iraq</p></header>
-    <p><strong>In the 1990s,</strong> Saddam Hussein’s government deliberately drained large areas of the marshes, at least partly as retaliation for anti-government rebellions by tribes living there. NASA describes this as a final blow after earlier flood-control, dam and irrigation pressures. <a href="https://science.nasa.gov/earth/earth-observatory/reclaiming-mesopotamias-marshes-38409/">NASA Earth Observatory · H1</a></p>
-    ${evidence}
-    <p><strong>After 2003,</strong> local people began demolishing dikes and canals; the wetlands began to flood again. USGS Landsat records show shrinkage followed by partial recovery. The photographs document physical change; they cannot be matched to your campaign scores. <a href="https://eros.usgs.gov/earthshots/mesopotamian-marshes-iraq">USGS EROS · H2</a></p>
-   </article>
-  </div>
-  <div class="reckoning-reflection">${policyBoundary}<section><span class="eyebrow">What your play can offer</span><p>${lesson}</p><p>The model tracks water, biodiversity and wellbeing as separate fictional indices. The real history reminds us that conservation is inseparable from people’s rights, livelihoods and who controls water. The continuing work needs dependable flows, maintenance and community-led decisions. <a href="https://whc.unesco.org/en/decisions/8575/">UNESCO · C2</a> · <a href="https://iraq.un.org/en/308406-mesopotamian-marshes-world-heritage-brink">UN Iraq · C1</a></p><p class="after-headlines-line"><strong>After the Headlines:</strong> the cameras move on; the seasons of repair, care and shared decisions continue. <a href="classroom.html">Carry the question into the classroom guide →</a></p></section></div>
- </section>`;
-}
 function office(){
  const objects=[['Chair','chair'],['Letter','open-letter'],['Window','office-map'],['Journal','office-journal']];
  const waking=intro==='entering'||intro==='awakening';
@@ -476,30 +434,8 @@ function render(focus=true){
  else if(screen==='campaign'){
   const effect=run.phase==='effect', index=run.history.length-(effect?1:0), turn=campaign[index], last=run.history.at(-1);
   const base=`<header class="strip"><div class="season-block"><strong>${turn?'Year '+turn.year+' / '+turn.season+' · '+(index+1)+'/8':'Campaign complete'}</strong><span class="season-ticks" aria-hidden="true">${Array.from({length:8},(_,step)=>'<i class="'+(step<=index?'filled':'')+'"></i>').join('')}</span></div>${stats(run.resources)}${nav(button('Settings','settings'),button('Menu','menu'))}</header>`;
-  if(run.phase==='reveal')app.innerHTML=`<article class="paper shell documentary">
-   <header><div class="record-actions">${button('Settings','settings')}${button('Menu','menu')}</div><span class="eyebrow">After the Headlines</span><h2>The place behind the story</h2>
-    <p>You served as a fictional local administrator. In southern Iraq, Saddam Hussein’s government used drainage in part to punish the Marsh Arabs for joining rebellions. Families were forced from their homes. <a href="https://www.hrw.org/legacy/backgrounder/mena/marsharabs1.htm">Human Rights Watch</a> · <a href="https://science.nasa.gov/earth/earth-observatory/reclaiming-mesopotamias-marshes-38409/">NASA</a></p></header>
-   <nav aria-label="Evidence chapters" class="nav documentary-nav">
-    <a href="#parallel">01 · Compare decisions</a><a href="#place">02 · Southern Iraq</a><a href="#record">03 · Evidence</a><a href="#continuing">04 · The crisis today</a>${button('Replay film','watch-film')}${button('Read outcome','outcome','primary')}
-   </nav>
-   ${parallelRecord(run)}<section class="documentary-chapter" id="place"><h3>The Mesopotamian Marshes</h3>
-    <p>This is the landscape that inspired the campaign. The Mesopotamian Marshes lie in southern Iraq.</p>
-    <figure class="early-evidence"><img src="assets/marshes-1972.png" alt="False-colour Landsat mosaic of the marshes in August 1972"><figcaption>1–2 August 1972 · Landsat 1 MSS · USGS EROS</figcaption></figure>
-    ${map()}<a href="#record">Continue to the historical record ↓</a>
-   </section>
-   <section class="documentary-chapter" id="record">
-    ${personalisedHistory(run.history,run.rules??1)}
-    <a href="#continuing">Continue to the crisis today ↓</a>
-   </section>
-   <section class="documentary-chapter" id="continuing">${continuingEvidence}
-    ${nav(button('Share this lesson','share-lesson'),button('Read outcome','outcome','primary'))}
-    <p class="share-status" role="status"></p>
-   </section></article>`;
-  else if(run.phase==='outcome'){
-   const title=ending(run.resources,run.rules??1);
-   const closing={'A foundation for recovery':'Hassan brings the office key back wrapped in a market receipt. For the first time in two years, the boat made both crossings.','A fragile recovery':'Mariam leaves a list beside the key. There are names against the jobs that are done and names against the ones still waiting.','Unfinished work':'Omar leaves the last repair marked in red. Whoever comes next will need the records of what you tried and what the budget could not cover.'}[title];
-   app.innerHTML=`<article class="paper shell results"><span class="eyebrow">Campaign complete</span><h2>${title}</h2><p>${closing}</p>${resultsLedger(run.history,run.rules??1)}<p><strong>Overdue repairs:</strong> ${run.rules===3?backlog(run.history):'Not tracked in this save'}. <a href="classroom.html#post">Take the optional learning check</a></p><details><summary>Decision timeline</summary><ol>${run.history.map((h,i)=>`<li>${campaign[i].season} · ${campaign[i].choices[h.choice].label} <small>(${describe(h.before,h.after)})</small></li>`).join('')}</ol></details>${closingWords(title)}${nav(button('Historical record','record-again'),button('Restoration laboratory','lab','primary'),button('Replay','replay'),button('Main menu','menu'))}</article>`;
-  }else{
+  if(['reveal','outcome'].includes(run.phase))campaignDesk(run);
+  else{
    const draft=turn.choices[selected], forecast=draft&&project(run.resources,turn,draft,run.history,run.rules??1);
    const choices=turn.choices.map((choice,i)=>{
     const next=project(run.resources,turn,choice,run.history,run.rules??1);
@@ -545,13 +481,6 @@ function render(focus=true){
  }
  if(screen==='lab'){renderLab();activateSeasonReadout(app)}
 
- if(nextScreen==='reveal'){bindRecord();if(changedScene)window.scrollTo(0,0)}
- if(nextScreen==='outcome'){activateSeasonReadout(app);window.scrollTo(0,0)}
- if(['outcome','reveal'].includes(nextScreen))app.querySelectorAll('img').forEach(img=>{
-  const unavailable=()=>{img.hidden=true;img.closest('figure')?.classList.add('unavailable')};
-  img.addEventListener('error',unavailable);
-  if(img.complete&&!img.naturalWidth)unavailable();
- });
  draw();
  if(changedScene&&!motionOff()&&['office','reveal','lab'].includes(nextScreen)){
   const accent=document.createElement('div');accent.className='scene-sweep';document.body.append(accent);
@@ -960,7 +889,6 @@ document.addEventListener('click',event=>{
   if(run.phase==='reveal'){playFinalFilm();return}
   break;
  case 'watch-film':playFinalFilm();return;
- case 'record-again':run.phase='reveal';save();window.scrollTo(0,0);break;
  case 'share-lesson':{
   const local=location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
   const url=local?new URL('https://github.com/obsidian-crezo/NT_Hackathon_Vectis'):new URL('classroom.html',location.href);
@@ -968,7 +896,6 @@ document.addEventListener('click',event=>{
   awaitShare(url,status);
   return;
  }
- case 'outcome':window.scrollTo(0,0);sound('complete');run.phase='outcome';save();render();if(!motionOff())playEffect(app.querySelector('.results'),[{opacity:.12,clipPath:'inset(46% 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:640,easing:'cubic-bezier(.2,.7,.2,1)'});return;
  case 'replay':slots('new');return;
  case 'lab':labFrom=screen;screen='lab';if(dialog.open)dialog.close();break;
  case 'lab-back':screen=labFrom;break;

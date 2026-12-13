@@ -4,12 +4,12 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
  const browser=await chromium.launch({channel:'msedge'});
  try{
  const endings=new Set();
- for(const [width,height] of [[1440,900],[390,844],[1280,720]]){
-  const page=await browser.newPage({viewport:{width,height},reducedMotion:width===390?'reduce':'no-preference',offline:true});
+ for(const [width,height] of [[1440,900],[390,844],[1280,720],[1920,1080],[844,390]]){
+  const page=await browser.newPage({viewport:{width,height},reducedMotion:width===390?'reduce':'no-preference',offline:true,hasTouch:width<900});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(4500);
-  const shot=async name=>{if(process.env.MARSHES_SCREENSHOTS)await page.screenshot({path:path.join(process.env.MARSHES_SCREENSHOTS,name+'-'+width+'.png')})};
+  const shot=async name=>{if(process.env.MARSHES_SCREENSHOTS)await page.screenshot({fullPage:!name.includes("film"),path:path.join(process.env.MARSHES_SCREENSHOTS,name+'-'+width+'.png')})};
   const click=a=>page.locator('[data-action="'+a+'"]:visible').first().click();
   const film=i=>page.locator('[data-film="'+i+'"]').click();
   const fits=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -53,22 +53,58 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
     await page.reload();await click('continue');await click('continue0');
     assert.equal(await page.locator('[data-film="4"]').textContent(),'Enable motion');
     await shot('mobile-film');
-   }else{
+   }else if(width===1280){
     await page.waitForFunction(()=>document.querySelector('.plate-note').textContent.includes('unavailable'),null,{timeout:14000});
    }
    await film(5);
   }
   await page.keyboard.press('Enter');
-  await page.locator('#parallel').waitFor();await page.waitForTimeout(600);await fits();await shot('compare');
-  for(let j=0;j<3;j++)await page.locator('[data-lens="'+j+'"]').click();
-  await page.locator('#parallel').evaluate(el=>el.scrollIntoView());await page.waitForTimeout(600);await shot('orders');
-  assert(await page.evaluate(()=>[...document.querySelectorAll('.order-entry')].every((node,i)=>{
-   const h=run.history[i];
-   return node.textContent.includes(campaign[i].choices[h.choice].label)&&[...node.querySelectorAll('tbody tr')].every((tr,j)=>tr.cells[1].textContent==h.before[j]&&tr.cells[2].textContent==h.after[j]&&tr.cells[3].textContent===sign(h.after[j]-h.before[j]));
-  })&&document.querySelectorAll('.order-entry').length===8));
-  await click('outcome');await page.waitForTimeout(1050);await fits();await shot('analysis');
-  const title=await page.locator('.results h2').textContent();endings.add(title);
-  assert(await page.evaluate(()=>[...document.querySelectorAll('.results table:first-of-type tbody tr')].slice(0,4).every((row,i)=>row.cells[2].textContent==run.resources[i])));
+  const capture=async name=>{await page.waitForTimeout(650);await fits();await shot(name)};
+  await page.locator('.command').waitFor();
+  await capture('legacy');
+  if(width>=1280)assert(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight), 'legacy height '+width);
+  const title=await page.locator('.workspace h2').textContent();endings.add(title);
+  assert(await page.evaluate(()=>[...document.querySelectorAll('[data-score]')].every((el,i)=>el.textContent==run.resources[i])));
+  const select=async(key,n)=>{const el=page.locator('[data-'+key+'="'+n+'"]');if(width<900)await el.tap();else await el.click()};
+  await page.locator('.scrub input').press('Home');
+  assert.equal(await page.locator('.scrub input').inputValue(),'1');
+  await select('line',1);await select('line',1);
+  await page.locator('[data-chapter="0"]').press('ArrowRight');
+  for(let i=0;i<8;i++){
+   await select('turn',i);
+   assert(await page.evaluate(i=>{
+    const h=run.history[i],node=document.querySelector('.selected');
+    return node.textContent.includes(campaign[i].choices[h.choice].label)&&node.querySelectorAll('tbody tr').length===4&&[...node.querySelectorAll('tbody tr')].every((tr,j)=>tr.cells[1].textContent==h.before[j]&&tr.cells[2].textContent==h.after[j]&&tr.cells[3].textContent===sign(h.after[j]-h.before[j]));
+   },i));
+  }
+  await capture('decisions');
+  await page.locator('.workspace summary').click();await fits();
+  assert.equal(await page.locator('details tbody tr').count(),8);
+  await select('chapter',2);
+  for(let i=0;i<3;i++)await select('lens',i);
+  for(let i=0;i<6;i++)await select('date',i);
+  await select('date',1);await select('turn',3);
+  assert.equal(await page.locator('[data-date="1"]').getAttribute('aria-pressed'),'true');
+  await capture('history');
+  await page.locator('.compare-plates summary').click();
+  const bounds=await page.locator('.plates').boundingBox();
+  await page.locator('.plates').click({position:{x:bounds.width*.35,y:15}});
+  assert.equal(await page.locator('.compare-plates input').inputValue(),'35');
+  await page.locator('.compare-plates input').press('End');
+  assert.equal(await page.locator('.compare-plates input').inputValue(),'75');
+  await page.locator('[data-even]').click();await capture('plates');
+  await select('chapter',3);await capture('closing');
+  await page.reload();await click('continue');await click('continue0');
+  await page.locator('.farewell').waitFor();
+  await click('watch-film');await film(5);await film(6);
+  await page.locator('.farewell').waitFor();
+  assert(await page.evaluate(()=>filmAssets.tracks.every(a=>a.paused)));
+  if(width===390){
+   await page.evaluate(()=>{const s=load(0);delete s.chapter;delete s.filmSeen;s.phase='outcome';write('slot0',s)});
+   await page.reload();await click('continue');await click('continue0');
+   await page.locator('.legacy').waitFor();
+   assert.equal(await page.locator('.legacy h2').textContent(),title);
+  }
   console.log(width,title,choices.join(''),errors);assert.deepEqual(errors,[]);await page.close();
  }
  assert.equal(endings.size,3);
