@@ -98,7 +98,17 @@ function playFinalFilm() {
     muted = !settings.sound,
     frame,
     cue = -1;
+  const [speech, score] = tracks;
+  let followSpeech = false;
+  speech.onplaying = () => {
+    if (paused || muted || t >= 25) return;
+    if (!followSpeech) speech.currentTime = t;
+    followSpeech = true;
+    start = performance.now() - t * 1000;
+  };
   function audio() {
+    start = performance.now() - t * 1000;
+    followSpeech = !paused && !muted && settings.voices && settings.volume > 0 && t < 25;
     tracks.forEach((track, i) => {
       track.volume = (settings.volume / 100) * (i ? 0.64 : 1);
       if (
@@ -199,7 +209,19 @@ function playFinalFilm() {
     skip.hidden = pause.hidden = !next.hidden;
   }
   function tick(now) {
-    t = Math.min(25, Math.max(0, (now - start) / 1000));
+    // Keep the pictures on the narrator's clock, including during buffering.
+    if (followSpeech && (speech.error || speech.ended || now - start - t * 1000 > 2000)) {
+      followSpeech = false;
+      start = now - t * 1000;
+    }
+    if (followSpeech) {
+      const previous = t;
+      t = Math.min(25, speech.currentTime);
+      if (speech.currentTime > previous) start = now - t * 1000;
+      if (!score.paused && Math.abs(score.currentTime - t) > 0.25) score.currentTime = t;
+    } else {
+      t = Math.min(25, Math.max(t, (now - start) / 1000));
+    }
     paint();
     if (t < 25) frame = requestAnimationFrame(tick);
     else {
@@ -211,7 +233,6 @@ function playFinalFilm() {
     cancelAnimationFrame(frame);
     paused = hold;
     t = seconds;
-    start = performance.now() - t * 1000;
     paint();
     audio();
     if (!hold && t < 25) frame = requestAnimationFrame(tick);
@@ -227,6 +248,7 @@ function playFinalFilm() {
   };
   const finishFilm = () => {
     cancelAnimationFrame(frame);
+    speech.onplaying = null;
     tracks.forEach((a) => a.pause());
     document.removeEventListener('visibilitychange', hide);
     root.remove();

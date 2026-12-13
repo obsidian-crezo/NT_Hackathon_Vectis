@@ -772,7 +772,7 @@ function activateSeasonReadout(root, season = 0) {
 }
 function render(focus = true) {
   if (filmActive) return;
-  if (screen === 'campaign' && run.phase === 'effect' && run.history.length === 8) prepareFilm();
+  if (screen === 'campaign' && run.history.length >= 7) prepareFilm();
   syncAudio();
   document.body.classList.toggle('still', settings.motion);
   document.body.classList.toggle('instant-text', settings.text === 'instant');
