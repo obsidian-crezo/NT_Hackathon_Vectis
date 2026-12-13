@@ -1,7 +1,7 @@
 const worldRegions=[
- {name:'North wetland',label:'HAWIZEH',x:404,y:246,detail:'A broad wetland with shallow open pools and seasonal reed beds.'},
- {name:'Central wetland',label:'CENTRAL',x:252,y:405,detail:'Interconnected channels cross the central reed beds.'},
- {name:'Southern wetland',label:'HAMMAR',x:483,y:530,detail:'Open water and low banks connect the southern channels.'}
+ {name:'Hawizeh Marsh',label:'HAWIZEH',x:404,y:246,detail:'The northern marsh. Shallow pools and seasonal reed beds span the Iraq–Iran border.'},
+ {name:'Central Marshes',label:'CENTRAL',x:252,y:405,detail:'The central marshes. Interconnected channels cross the reed beds.'},
+ {name:'Al-Hammar Marsh',label:'HAMMAR',x:483,y:530,detail:'The southern marsh. Open water and low banks connect its channels.'}
 ];
 const world=document.createElement('section');
 world.id='world-viewport';
@@ -53,6 +53,14 @@ function paintTiles(c){
  }
 }
 plane.querySelector('.world-markers').innerHTML=worldRegions.map((r,i)=>'<button class="world-pin'+(i===1?' pin-west':'')+'" data-action="inspect'+i+'" style="left:'+r.x/10+'%;top:'+r.y/9.66+'%" aria-label="Inspect '+r.name+' · '+r.label+'"><span class="pin-point" aria-hidden="true"></span><span>'+r.label+'<small>MARSHES</small></span></button>').join('');
+const surveyOverlay=document.createElementNS('http://www.w3.org/2000/svg','g');
+surveyOverlay.setAttribute('class','region-boundaries region-active-0');surveyOverlay.setAttribute('aria-hidden','true');
+surveyOverlay.innerHTML='<path d="M328 160L363 142 414 151 458 184 477 223 457 282 430 328 390 365 365 331 355 281Z"/><path d="M197 337L236 313 285 321 321 352 328 402 304 454 267 478 219 451 192 411Z"/><path d="M428 463L475 451 522 475 547 518 536 569 501 599 451 580 423 540Z"/><g><text x="401" y="238">HAWIZEH</text><text x="252" y="401">CENTRAL</text><text x="481" y="527">HAMMAR</text></g>';
+plane.querySelector('.wet-overlay').append(surveyOverlay);
+
+surveyOverlay.setAttribute('class','region-boundaries');surveyOverlay.setAttribute('aria-hidden','true');
+surveyOverlay.innerHTML='<path d="M328 160L363 142 414 151 458 184 477 223 457 282 430 328 390 365 365 331 355 281Z"/><path d="M197 337L236 313 285 321 321 352 328 402 304 454 267 478 219 451 192 411Z"/><path d="M428 463L475 451 522 475 547 518 536 569 501 599 451 580 423 540Z"/><g><text x="401" y="238">HAWIZEH</text><text x="252" y="401">CENTRAL</text><text x="481" y="527">HAMMAR</text></g>';
+plane.querySelector('.wet-overlay').append(surveyOverlay);
 // Labels stay at native screen resolution throughout camera movement.
 const markers=plane.querySelector('.world-markers');
 world.append(markers);
@@ -289,7 +297,7 @@ function drawHabitat(values){
  [...svg.querySelectorAll('.settlement path')].forEach((house,i)=>house.style.display=i<Math.ceil(values[3]/17)?'':'none');
  svg.querySelector('.marsh-birds').style.display=values[2]>=45?'':'none';
  for(const layer of ['water','reeds']){
-  const growth=habitatScale(values,layer);
+  const growth=habitatScale(values,layer)*(layer==='water'?1.24:1);
   for(const patch of svg.querySelectorAll('.'+layer))patch.style.transform='scale('+growth+')';
  }
 }
@@ -305,6 +313,8 @@ function syncWorld(open,resources){
   markers.style.setProperty('--community-alpha',.35+.6*resources[3]/100);
  }
  world.querySelectorAll('.world-pin').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===activeRegion)));
+ surveyOverlay.classList.remove('region-active-0','region-active-1','region-active-2');
+ surveyOverlay.classList.add('region-active-'+activeRegion);
  cameraUpdate();applyHud();
 }
 function applyHud(){

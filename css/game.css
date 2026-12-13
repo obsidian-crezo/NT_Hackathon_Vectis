@@ -51,7 +51,13 @@ button:focus-visible,summary:focus-visible{outline:2px solid #f3d798}
 #world-plane>img{filter:saturate(.79) brightness(.82) sepia(.09);pointer-events:none}
 .wet-overlay{pointer-events:none}.world-markers{pointer-events:none}.world-pin{position:absolute;transform:translate(-50%,-50%);border-color:var(--v-brass);pointer-events:auto;min-width:44px;text-align:center;background:#242b23f0;font:700 13px var(--display);box-shadow:0 2px 8px #0009}
 .world-pin[aria-pressed=true]{background:#e7d9b9;color:#2c291f;outline:2px solid #bda16a;outline-offset:2px}
+.region-boundaries{pointer-events:none}
+.region-boundaries>path{fill:#80c3b525;stroke:#efdda3;stroke-width:2.5;stroke-dasharray:7 5;vector-effect:non-scaling-stroke;filter:drop-shadow(0 1px 3px #06120f);transition:fill .28s,stroke .28s}
+.region-boundaries>g{fill:#fff1ca;stroke:#101812;stroke-width:3;paint-order:stroke;stroke-linejoin:round;text-anchor:middle;font:700 14px var(--display);letter-spacing:1px;filter:drop-shadow(0 1px 3px #07100d)}
+.region-boundaries[class*="region-active-"]>path{fill:#72c6c33b}
+.region-boundaries.region-active-0>path:nth-of-type(1),.region-boundaries.region-active-1>path:nth-of-type(2),.region-boundaries.region-active-2>path:nth-of-type(3){fill:#e4c16b66;stroke:#fff2c0;stroke-width:3.5}
 .water,.reeds{transition:opacity .7s;stroke-width:3}.water{fill:#61a6a4;stroke:#a9e3cd;opacity:var(--water-alpha,.25)}.reeds{fill:#9bb462;stroke:#c4ce88;opacity:var(--reed-alpha,.25)}
+.wet-overlay .patch.water{transform-box:fill-box;transform-origin:center}
 .fallback .wet-overlay,.fallback .world-markers{visibility:hidden}
 #world-credit{position:fixed;z-index:4;bottom:max(3px,env(safe-area-inset-bottom));left:10px;font:11px var(--display);color:#fff0cd;background:#202723ee;padding:4px 8px;border-radius:3px}
 #world-credit button{margin-left:8px}
@@ -68,6 +74,10 @@ body[data-screen=menu] .hero .nav button{width:100%;min-width:195px}
 body[data-screen=menu] main>.quiet{position:fixed;bottom:4px;left:16px;color:#f1e0ba;background:#202723d9;padding:4px 8px;font-size:.78rem}
 .office-stage{position:absolute;inset:0;overflow:hidden;background:#202723;display:grid;place-items:center}
 .office-picture{position:absolute;width:max(100vw,177.8dvh);height:max(100dvh,56.25vw);background:url('../assets/office.png') center/100% 100%;pointer-events:auto}
+.office-dust{position:absolute;inset:0;pointer-events:none;z-index:1;opacity:.55;background-image:radial-gradient(1.3px 1.3px at 8% 20%,#f4dfb988 50%,transparent 100%),radial-gradient(1px 1px at 19% 66%,#e9d6a977 50%,transparent 100%),radial-gradient(1.5px 1.5px at 38% 38%,#fff0c788 50%,transparent 100%),radial-gradient(1px 1px at 60% 15%,#f0e3c088 50%,transparent 100%),radial-gradient(1.2px 1.2px at 79% 48%,#fff0c777 50%,transparent 100%),radial-gradient(1px 1px at 92% 76%,#efe0bd88 50%,transparent 100%);background-size:290px 260px;animation:office-dust-drift 24s ease-in-out infinite alternate}
+@keyframes office-dust-drift{to{background-position:90px -130px, -120px 140px}}
+.office-stage:has(.office-caption.wake) .office-dust{z-index:3;opacity:.7}
+.office-dust~.office-caption{z-index:2}
 .office-object{position:absolute;transform:translate(-50%,-50%);background:#29312bcf;opacity:.78;border-color:#bda16a;min-width:44px;padding:3px 8px}
 .office-object:hover,.office-object:focus-visible{opacity:1}
 .object-chair{left:50%;top:64%}.object-open-letter{left:51%;top:79%}.object-office-map{left:79%;top:66%}.object-archive{left:16%;top:76%}
