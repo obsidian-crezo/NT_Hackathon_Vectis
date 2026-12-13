@@ -518,7 +518,7 @@ main {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.still) .dialogue-line {
+  body:not(.still) .office-caption .dialogue-line {
     animation: ink-in 0.38s steps(8, end) both;
   }
   body:not(.still) .scene .land {
@@ -1539,9 +1539,6 @@ body.still .patch {
   }
   body:not(.still) .office-stage:not(.entering):has(+ .wake) .office-picture {
     animation: focus-awakening 1.4s ease-out both;
-  }
-  body:not(.still) #hud.arrive {
-    animation: ink-arrival 0.35s 0.26s both;
   }
   @keyframes ink-arrival {
     from {

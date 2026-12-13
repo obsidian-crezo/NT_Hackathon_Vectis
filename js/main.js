@@ -217,7 +217,7 @@ function introduce(turn) {
       typed.textContent = '“' + line;
       report.replaceChildren(typed, tail);
     };
-    scene.write(turn.report.slice(0, 1));
+    scene.write(turn.report.slice(0, 3));
   }
   card.placeSpeaker = () => {
     const box = scene.target.getBoundingClientRect();
@@ -299,19 +299,8 @@ function introduce(turn) {
   audio.onerror = () => finish(true);
   if (!motionOff()) {
     card.animate(
-      [
-        { opacity: 0, transform: 'translate(-12%,22%) scale(.84) rotate(-3deg)' },
-        { opacity: 1, transform: 'translate(1%,-1%) scale(1.015) rotate(.6deg)', offset: 0.76 },
-        { opacity: 1, transform: 'none' },
-      ],
-      { duration: 320, easing: 'cubic-bezier(.22,.68,.32,1)' },
-    );
-    caption.animate(
-      [
-        { opacity: 0, transform: 'translateX(-14px)' },
-        { opacity: 1, transform: 'none' },
-      ],
-      { duration: 140, fill: 'backwards', easing: 'ease-out' },
+      [{ transform: 'translateY(5px) scale(.99)' }, { transform: 'none' }],
+      { duration: 120, easing: 'ease-out' },
     );
   }
   const tempo = animal
@@ -870,7 +859,7 @@ function render(focus = true) {
         world.classList.remove('map-entry');
         void world.offsetWidth;
         world.classList.add('map-entry');
-        app.querySelector('#hud').classList.add('arrive');
+
         mapEntry = false;
       }
 
