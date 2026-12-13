@@ -1,6 +1,6 @@
 # The Marshes Remember
 
-A short browser strategy game inspired by the Mesopotamian Marshes of southern Iraq. Run a fictional wetland office for eight seasons, then learn about the place behind the story. A separate restoration lab lets you compare model scenarios.
+V9 is a short browser strategy game inspired by the Mesopotamian Marshes of southern Iraq. Run a fictional wetland office for eight seasons, then learn about the place behind the story. A separate restoration lab lets you compare model scenarios.
 
 ![Campaign map with seasonal decisions and wetland indicators](docs/gameplay.png)
 

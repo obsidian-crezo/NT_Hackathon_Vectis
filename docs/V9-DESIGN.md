@@ -1,4 +1,4 @@
-# V8 design and release notes
+# V9 design and release notes
 
 V7 is preserved at local Git tag `v7-rollback`, commit `ed6186a`. The V7 ZIP is a separate recovery copy. The campaign still uses ruleset 3 for new games.
 
@@ -21,8 +21,12 @@ V7 is preserved at local Git tag `v7-rollback`, commit `ed6186a`. The V7 ZIP is 
 5. **Geography and effects.** Same 84 local tiles and camera. Outer detail edges feather into lower-resolution imagery. Layered pond and reed textures sit inside irregular, feathered banks. The dashed forecast follows the same paths. Resource values and meters animate from recorded state; geographic overlays remain illustrative. No independent exhaustive tile seam review was performed.
 6. **Ending, lab, settings.** Historical separation, continuing crisis, lesson and lab comparisons preserved. Settings group audio, motion, text and controls. Learning impact is unmeasured.
 7. **Engineering.** Legacy report rules were removed and replaced with a single command deck layout. Model results retained; Edge suite checked seven viewports and campaign flow. Targeted tests covered keyboard confirmation, offline loaded-map decisions and locally bundled fonts. Human teammate pacing and physical-device QA remain open.
-8. **Release.** The repository is public and GitHub reports Pages disabled. The public play URL returned 404. Licence notices for the two added fonts are included. Team code/content licences and prior-work declarations still require confirmation. Captures and a locally exported demo are available for submission review. Publishing and submission remain pending.
+8. **Release.** The public repository contains the previous build. The public play URL returned 404. Licence notices for the two added fonts are included. Team code/content licences and prior-work declarations still require confirmation. Captures and a locally exported demo are available for submission review. Publishing and submission remain pending.
 
 ## Field archive refinement
 
 The follow-up uses locally bundled Alegreya Sans for reading, IBM Plex Sans Condensed for labels and controls, and Cinzel for the title and desk letter. The [Figma field archive exploration](https://www.figma.com/design/Px6U4zAGcdTNevmgQwhjXJ?node-id=7-75) uses the first two font families. Inter substitutes for Cinzel in that Figma exploration. The implementation keeps file selection, clue saving and the document view in one board.
+
+## Map readability pass
+
+Marsh water and reed overlays now remain visible at the Iraq overview scale. Water uses a deeper channel fill, a moving surface pattern, and a brighter edge that holds up against the satellite base. Region controls use the marsh-system names in the source notes, with restrained cartographic tags instead of numbered circular badges. Their screen size increases as the camera pulls back. The middle label faces west on larger screens and shifts east on phones so the three names do not collide with the map controls. This follows the compact, map-attached icon hierarchy discussed by the [Anno 1800 UI team](https://www.anno-union.com/devblog-user-interface-2/) and the [Civilization VI map and minimap manual](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/289070/manuals/CIV_VI_25TH_ONLINE_MANUAL_ENG.pdf). Artwork, map geometry, and icons remain original to this project.

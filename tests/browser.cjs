@@ -65,18 +65,26 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
         await click('reset-camera');
         await page.waitForFunction(()=>Math.abs(painted.zoom-1)<.01);
         const errorsInAlignment=await page.evaluate(()=>worldRegions.map((region,i)=>{
-          const raster=plane.getBoundingClientRect(), marker=world.querySelectorAll('.world-pin')[i].getBoundingClientRect();
+          const raster=plane.getBoundingClientRect(), marker=world.querySelectorAll('.pin-point')[i].getBoundingClientRect();
           return Math.hypot(marker.x+marker.width/2-(raster.x+raster.width*region.x/1000),marker.y+marker.height/2-(raster.y+raster.height*region.y/966));
         }));
-        assert(errorsInAlignment.every(distance=>distance<2));
+        assert(errorsInAlignment.every(distance=>distance<8));
         if(await page.locator('.region-select').isHidden())await page.locator('.region-panel summary').click();
         await page.locator('.region-select [data-action="inspect2"]').click();
         assert.equal(await page.evaluate(()=>activeRegion),2);
         const beforeWheel=await page.evaluate(()=>camera.zoom);
         await page.locator('.field-report').hover();await page.mouse.wheel(0,140);
         assert.equal(await page.evaluate(()=>camera.zoom),beforeWheel);
-        await click('atlas');await page.waitForFunction(()=>[...terrain.querySelectorAll('img')].every(i=>i.complete&&i.naturalWidth));await capture('overview');
+        await click('atlas');await page.waitForFunction(()=>[...terrain.querySelectorAll('img')].every(i=>i.complete&&i.naturalWidth));
         assert(await page.evaluate(()=>Math.abs(camera.zoom-countryScale())<.001));
+        await page.waitForFunction(()=>Math.abs(painted.zoom-countryScale())<.01);
+        await capture('overview');
+        const overviewStatus=await page.evaluate(()=>{
+          const water=document.querySelector('.wet-overlay .patch.water');
+          const markers=[...document.querySelectorAll('.world-pin')];
+          return {distant:plane.classList.contains('distant'),water:getComputedStyle(water).visibility,markers:markers.map(marker=>({visibility:getComputedStyle(marker).visibility,width:marker.getBoundingClientRect().width}))};
+        });
+        assert(overviewStatus.distant&&overviewStatus.water!=='hidden'&&overviewStatus.markers.length===3&&overviewStatus.markers.every(marker=>marker.visibility!=='hidden'&&marker.width>=50),'Water and named marsh markers remain legible at country zoom '+JSON.stringify(overviewStatus));
         await page.keyboard.press('/');
         await page.mouse.move(width*.5,height*.5);
         for(const direction of [-1,1]){

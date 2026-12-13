@@ -10,7 +10,7 @@ The Marshes Remember is a short browser strategy game about the unfinished recov
 
 ## Suggested storyboard for a live recording
 
-The local V8 review video uses still browser captures and captions. It does not demonstrate motion or live input. The following is a separate recording plan.
+The local V9 review video uses still browser captures and captions. It does not demonstrate motion or live input. The following is a separate recording plan.
 
 | Time | Actual game footage and narration |
 |---|---|
@@ -28,9 +28,9 @@ The local V8 review video uses still browser captures and captions. It does not 
 | Verify wording and source links | Team | Four core claims checked. UNESCO text available through search, direct fetch blocked. |
 | Verify code and content licence choices | Team | Pending confirmation |
 | Compare kickoff time to first commit and declare pre-existing code | Captain | Repository creation follows the scheduled kickoff. Captain to declare any prior work. |
-| Approve and publish V8 code with full history | Captain | Local review only, publication withheld |
+| Approve and publish V9 code with full history | Captain | Local review only, publication withheld |
 | Enable Pages and test fresh public URL | Repository administrator | Public URL returned 404 on 13 December. Hosting approval pending |
-| Record, caption and upload the two-minute demo | Captain | Earlier 112-second local cut predates the final UI. Review the updated local walkthrough before uploading. |
+| Record, caption and upload the two-minute demo | Captain | V9 captioned walkthrough prepared locally. Public upload pending. |
 | Verify video privacy, links and deadline against official materials | Captain | Pending |
 | Run human pilot | Team and school | Protocol ready. Pilot not conducted |
 | Submit once | Captain | Pending |

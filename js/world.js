@@ -1,7 +1,7 @@
 const worldRegions=[
- {name:'North wetland',x:404,y:246,detail:'A broad wetland with shallow open pools and seasonal reed beds.'},
- {name:'Central wetland',x:252,y:405,detail:'Interconnected channels cross the central reed beds.'},
- {name:'Southern wetland',x:483,y:530,detail:'Open water and low banks connect the southern channels.'}
+ {name:'North wetland',label:'HAWIZEH',x:404,y:246,detail:'A broad wetland with shallow open pools and seasonal reed beds.'},
+ {name:'Central wetland',label:'CENTRAL',x:252,y:405,detail:'Interconnected channels cross the central reed beds.'},
+ {name:'Southern wetland',label:'HAMMAR',x:483,y:530,detail:'Open water and low banks connect the southern channels.'}
 ];
 const world=document.createElement('section');
 world.id='world-viewport';
@@ -46,7 +46,7 @@ function paintTiles(c){
   }
  }
 }
-plane.querySelector('.world-markers').innerHTML=worldRegions.map((r,i)=>'<button class="world-pin" data-action="inspect'+i+'" style="left:'+r.x/10+'%;top:'+r.y/9.66+'%" aria-label="Inspect '+r.name+'">'+String(i+1).padStart(2,'0')+'</button>').join('');
+plane.querySelector('.world-markers').innerHTML=worldRegions.map((r,i)=>'<button class="world-pin'+(i===1?' pin-west':'')+'" data-action="inspect'+i+'" style="left:'+r.x/10+'%;top:'+r.y/9.66+'%" aria-label="Inspect '+r.name+' · '+r.label+'"><span class="pin-point" aria-hidden="true"></span><span>'+r.label+'<small>MARSHES</small></span></button>').join('');
 document.body.prepend(world);
 const worldCredit=document.createElement('div');
 worldCredit.id='world-credit';
@@ -60,7 +60,14 @@ const pointers=new Map();
 let distance=0, dragged=false;
 const motionOff=()=>document.body.classList.contains('still')||matchMedia('(prefers-reduced-motion: reduce)').matches;
 function countryScale(){return Math.min(innerWidth/(13*250),innerHeight/(10.8*250))}
-function fitCountry(){camera.zoom=countryScale();camera.x=3.5*250*camera.zoom;camera.y=1.7*250*camera.zoom;cameraUpdate()}
+function fitCountry(){
+ camera.zoom=countryScale();camera.x=3.5*250*camera.zoom;camera.y=1.7*250*camera.zoom;
+ if(innerHeight>innerWidth){
+  camera.x-=Math.min(180,innerWidth*.46);camera.y-=Math.min(155,innerHeight*.18);
+  document.querySelector('.region-panel details')?.removeAttribute('open');
+ }
+ cameraUpdate();
+}
 function constrain(c){
  const w=Math.max(0,Math.min(47-11.5,75.5-47)*250*c.zoom-innerWidth/2);
  const h=Math.max(0,Math.min(53.5-31.5,31.5-11.5)*250*c.zoom-innerHeight/2);
@@ -68,6 +75,8 @@ function constrain(c){
 }
 function cameraPaint(){
  constrain(painted);paintTiles(painted);
+ plane.style.setProperty('--map-zoom',String(painted.zoom));
+ plane.style.setProperty('--map-pin-scale',String(Math.min(9.5,1/Math.max(.1,painted.zoom))));
  plane.style.transform='translate(-50%,-50%) translate('+painted.x+'px,'+painted.y+'px) scale('+painted.zoom+')';
  plane.classList.toggle('distant',painted.zoom<.45);countryLine.style.opacity=String(Math.max(0,Math.min(1,(.6-painted.zoom)*4)));
 }
@@ -198,7 +207,7 @@ function getParticles(count){
  }
  return particlePool.slice(0,count);
 }
-svg.insertAdjacentHTML('afterbegin','<defs><pattern id="dry-cracks" width="30" height="26" patternUnits="userSpaceOnUse"><rect width="30" height="26" fill="#ad8c59" fill-opacity=".55"/><path d="M0 8l12 3 6-11m-6 11 3 9 15 4m-15-4-15 5m18-25 8 12 4-2" fill="none" stroke="#79613b" stroke-opacity=".45" stroke-width=".8"/></pattern><pattern id="reed-hatch" width="9" height="8" patternUnits="userSpaceOnUse"><rect width="9" height="8" fill="#788e46" fill-opacity=".72"/><path d="M2 6l1-4m0 4 2-3m2 4 1-2" fill="none" stroke="#c1c88b" stroke-width=".85"/></pattern><pattern id="pool-lines" width="20" height="12" patternUnits="userSpaceOnUse"><rect width="20" height="12" fill="#357c8b" fill-opacity=".88"/><path d="M1 8q3-2 7-1m6-5h3" stroke="#c4d9ca" fill="none" stroke-opacity=".55"/></pattern></defs>');
+svg.insertAdjacentHTML('afterbegin','<defs><linearGradient id="water-depth" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#235d68" stop-opacity=".82"/><stop offset=".48" stop-color="#398f99" stop-opacity=".9"/><stop offset="1" stop-color="#72b6ad" stop-opacity=".82"/></linearGradient><pattern id="dry-cracks" width="30" height="26" patternUnits="userSpaceOnUse"><rect width="30" height="26" fill="#ad8c59" fill-opacity=".55"/><path d="M0 8l12 3 6-11m-6 11 3 9 15 4m-15-4-15 5m18-25 8 12 4-2" fill="none" stroke="#79613b" stroke-opacity=".45" stroke-width=".8"/></pattern><pattern id="reed-hatch" width="9" height="8" patternUnits="userSpaceOnUse"><rect width="9" height="8" fill="#788e46" fill-opacity=".72"/><path d="M2 6l1-4m0 4 2-3m2 4 1-2" fill="none" stroke="#c1c88b" stroke-width=".85"/></pattern><pattern id="pool-lines" width="28" height="18" patternUnits="userSpaceOnUse"><rect width="28" height="18" fill="url(#water-depth)"/><path d="M-5 8q7-4 14 0t14 0m-18 8q5-2 10 0" stroke="#cce8df" fill="none" stroke-width="1.25" stroke-opacity=".62"/><path d="M20 3h4" stroke="#e4f1df" stroke-width="1.4" stroke-linecap="round" stroke-opacity=".72"/></pattern></defs>');
 function shoreline(outline){
  const n=outline.match(/-?\d+(?:\.\d+)?/g).map(Number),pts=[];
  for(let i=0;i<n.length;i+=2){

@@ -13,7 +13,7 @@ Accessed 12 December 2026. The reveal includes NASA Earth Observatory satellite 
 For each future data file, record its source, represented date range, collection method, units and transformations, licence and attribution, verification status and date, and whether the values are synthetic or placeholders. Keep illustrative values separate from observations; never present synthetic values as measurements.
 
 
-## V8 claim ledger
+## V9 claim ledger
 
 Reviewed 13 December 2026. The direct UNESCO request returned 403. The indexed decision text confirms paragraph 4. All claims below are qualitative. No units or denominators apply.
 

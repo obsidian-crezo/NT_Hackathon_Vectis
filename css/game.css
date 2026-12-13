@@ -108,7 +108,7 @@ body[data-screen=reveal] .shell a,body[data-screen=outcome] .shell .eyebrow{colo
 .desk-letter .signature{font-style:italic;font-size:26px}
 @media(prefers-reduced-motion:no-preference){body:not(.still) .desk-letter article{animation:desk-unfold .8s ease-out}@keyframes desk-unfold{from{transform:perspective(600px) translateY(20vh) rotateX(68deg) scale(.5);opacity:.2}to{transform:none;opacity:1}}}
 
-.distant .world-markers,.distant .wet-overlay{visibility:hidden}
+.distant .world-markers,.distant .wet-overlay{visibility:visible}
 
 .raw .dry-ground{visibility:hidden}.wet-overlay .dry-ground{stroke:none}
 
@@ -119,8 +119,8 @@ body[data-screen=reveal] .shell a,body[data-screen=outcome] .shell .eyebrow{colo
 button{box-shadow:inset 0 1px #ffffff19,0 2px #16110c55;transition:transform 120ms,background-color 120ms,border-color 120ms}
 button:hover:not(:disabled),button:focus-visible:not(:disabled){transform:scale(1.025);border-color:#d0ac6e}
 button:active:not(:disabled){transform:scale(.98);transition-duration:80ms}
-.world-pin:hover:not(:disabled),.world-pin:focus-visible:not(:disabled){transform:translate(-50%,-50%) scale(1.025)}
-.world-pin:active:not(:disabled){transform:translate(-50%,-50%) scale(.98)}
+.world-pin:hover:not(:disabled),.world-pin:focus-visible:not(:disabled){transform:translate(-12px,-50%)}
+.world-pin:active:not(:disabled){transform:translate(-12px,-50%)}
 .office-object:hover:not(:disabled),.office-object:focus-visible:not(:disabled){transform:translate(-50%,-50%) scale(1.025)}
 .office-object:active:not(:disabled){transform:translate(-50%,-50%) scale(.98)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -431,7 +431,15 @@ body{background:var(--ink);font-variant-numeric:tabular-nums}
 button{transition:background-color .14s,border-color .14s,box-shadow .14s,translate .14s;border-radius:2px}
 button:hover:not(:disabled){border-color:#ccb17b;box-shadow:inset 0 1px #f7e5b03d,0 3px 6px #0e17126e;translate:0 -1px}
 button:active:not(:disabled){translate:0 1px;box-shadow:inset 0 2px 6px #10171199}
-button:focus-visible,a:focus-visible{outline-offset:2px}
+body :is(button,a,summary,input,select):focus-visible{
+ outline:2px solid #ffe4a6;
+ outline-offset:2px;
+ box-shadow:0 0 0 5px #17211e;
+}
+.casefile-sheet :focus-visible,.desk-letter :focus-visible{outline-color:#273c30}
+@media (prefers-reduced-motion:reduce){
+ body *,body *::before,body *::after{transition-duration:0s!important;scroll-behavior:auto!important}
+}
 .shell,.field-report,.region-panel,#hud .strip,dialog{background-color:var(--panel);background-image:repeating-linear-gradient(0deg,#f3e1aa03 0 1px,transparent 1px 4px)}
 .field-report{border-top:1px solid #c3a976;box-shadow:inset 0 1px #e7d9b926,0 5px 16px #10161170}
 .field-report .order-tile{position:relative;background:linear-gradient(95deg,#364238,#2b3931);border-left:3px solid #7e896e}
@@ -484,6 +492,41 @@ button:focus-visible,a:focus-visible{outline-offset:2px}
 .file-sketch{align-self:flex-end;color:#43543e;opacity:.92;width:min(40%,180px);height:auto;margin-top:6px}
 .casefile-sheet footer:empty{display:none}
 @media(max-width:600px){.file-sketch{width:90px;margin-top:0}.casefile-board>h2{font-size:24px}}
+
+/* Map labels stay legible as the camera pulls back. Water remains visible over the satellite base. */
+.world-pin{
+ display:flex;align-items:center;gap:7px;min-width:0;height:31px;padding:3px 8px 3px 6px;
+ transform:translate(-12px,-50%);border:1px solid #d6c38e;border-left:2px solid #f0d48f;
+ border-radius:0;background:linear-gradient(100deg,#182520f2,#182520cf 80%,#18252072);
+ color:#f4e7c8;text-align:left;text-shadow:0 1px 3px #08100d;font:600 11px/1 var(--interface);
+ letter-spacing:.1em;white-space:nowrap;box-shadow:0 2px 5px #06100d99;
+}
+.world-pin:after{content:none}
+.world-pin .pin-point{width:9px;height:9px;flex:none;transform:rotate(45deg);border:1px solid #f4d68e;background:#5aa1a0;box-shadow:0 0 0 2px #15231dcc}
+.world-pin .pin-point{position:absolute;left:-4.5px;top:50%;margin:0;transform:translateY(-50%) rotate(45deg)}
+.world-pin.pin-west .pin-point{left:auto;right:-4.5px}
+.world-pin small{display:block;margin-top:3px;color:#d9c797;font:500 8px/1 var(--interface);letter-spacing:.16em}
+.world-pin[aria-pressed=true]{outline:2px solid #f0d48f;outline-offset:2px;background:#26382feF;color:#fff2ce;box-shadow:0 0 0 4px #1825209e,0 0 16px #e8ca7770}
+.world-pin[aria-pressed=true] .pin-point{background:#f3d892;box-shadow:0 0 0 3px #29413b,0 0 12px #e8d293}
+.world-pin:hover:not(:disabled),.world-pin:focus-visible:not(:disabled),.world-pin:active:not(:disabled){transform:translate(-12px,-50%)}
+.wet-overlay .patch.water{fill:url(#pool-lines);stroke:#d0eee0;stroke-width:2;stroke-opacity:.9;opacity:.92;filter:drop-shadow(0 1px 2px #153b4388)}
+.wet-overlay .patch.reeds{fill:url(#reed-hatch);stroke:#ccd096;stroke-width:1.2;stroke-opacity:.72}
+.wet-overlay .ripples{stroke:#e3f4dc;stroke-width:2.1;stroke-dasharray:2 7;opacity:.68}
+.distant .wet-overlay .patch.water{stroke:#e0f4df;stroke-width:5;stroke-opacity:1;opacity:1;filter:drop-shadow(0 0 7px #52bdc1d9) drop-shadow(0 1px 2px #153b43)}
+.distant .wet-overlay .patch.reeds{stroke:#e1dc9a;stroke-width:3;stroke-opacity:.85;opacity:.9}
+.distant .wet-overlay .ripples{stroke-width:4;opacity:.82}
+.distant .world-pin{height:26px;gap:5px;padding:2px 6px 2px 5px;font-size:9px;letter-spacing:.07em}
+.distant .world-pin .pin-point{width:7px;height:7px}
+.distant .world-pin small{font-size:7px;margin-top:2px}
+.world-pin{transform:translate(0,-50%) scale(var(--map-pin-scale,1));transform-origin:left center}
+.world-pin.pin-west{flex-direction:row-reverse;transform:translate(-100%,-50%) scale(var(--map-pin-scale,1));transform-origin:right center}
+.world-pin:hover:not(:disabled),.world-pin:focus-visible:not(:disabled),.world-pin:active:not(:disabled){transform:translate(0,-50%) scale(var(--map-pin-scale,1))}
+.world-pin.pin-west:hover:not(:disabled),.world-pin.pin-west:focus-visible:not(:disabled),.world-pin.pin-west:active:not(:disabled){transform:translate(-100%,-50%) scale(var(--map-pin-scale,1))}
+@media(max-width:600px){
+ .world-pin.pin-west,.world-pin.pin-west:hover:not(:disabled),.world-pin.pin-west:focus-visible:not(:disabled),.world-pin.pin-west:active:not(:disabled){flex-direction:row;transform:translate(0,-50%) scale(var(--map-pin-scale,1));transform-origin:left center}
+ .world-pin.pin-west .pin-point{left:-4.5px;right:auto}
+ .world-pin.pin-west>span:last-child{transform:translateY(38px)}
+}
 
 /* Reading and analysis surfaces */
 body[data-screen=lab] .shell{max-width:960px;padding:18px 20px;border:1px solid var(--line)}

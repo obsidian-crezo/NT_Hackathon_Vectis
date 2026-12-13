@@ -643,7 +643,13 @@ document.addEventListener('click',event=>{
 });
 render(false);
 
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){clearTimeout(officeFocusTimer);const picture=app.querySelector('.office-picture');if(picture&&!dialog.open)picture.style.transform='';app.querySelector('.desk-letter [data-action=fold-letter]')?.click();app.querySelector('[data-action=close-observation]')?.click()}});
+document.addEventListener('keydown',event=>{
+ if(event.key!=='Escape'||dialog.open||event.defaultPrevented)return;
+ clearTimeout(officeFocusTimer);
+ const picture=app.querySelector('.office-picture');
+ if(picture)picture.style.transform='';
+ app.querySelector('.desk-letter [data-action=fold-letter], [data-action=close-observation]')?.click();
+});
 
 document.addEventListener('keydown',event=>{
  if(event.repeat||event.altKey||event.ctrlKey||event.metaKey||dialog.open||world.hidden||hudHidden||run?.phase!=='report'||event.target.closest('input,select,textarea,[contenteditable]'))return;

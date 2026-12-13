@@ -1,6 +1,6 @@
-# V8 local release audit
+# V9 local release audit
 
-The release candidate is local. GitHub Pages returned HTTP 404 on 13 December 2026. The public GitHub repository reports Pages disabled. Kickoff deck slides 6 and 12 schedule the phrase release and start of building for 12 December 2026 at 18:00 UTC. GitHub records repository creation at 18:30:36 UTC and the first commit records 18:30:38 UTC. These timestamps support the new-repository requirement. The captain still needs to declare any code written before the event.
+The release candidate is local. GitHub Pages returned HTTP 404 on 13 December 2026. Public main was checked at 302eea5. Kickoff deck slides 6 and 12 schedule the phrase release and start of building for 12 December 2026 at 18:00 UTC. GitHub records repository creation at 18:30:36 UTC and the first commit records 18:30:38 UTC. These timestamps support the new-repository requirement. The captain still needs to declare any code written before the event.
 
 ## Submission review
 
@@ -18,6 +18,8 @@ The release candidate is local. GitHub Pages returned HTTP 404 on 13 December 20
 
 ## Final visual review
 
-Edge captures cover the campaign, investigation board, forecast, ending and lab. The final pass adjusted shoreline variation and file contrast after screenshot review. The 1972 USGS file matches the SHA-256 in the credits. Four local font families include OFL notices. The MIT and CC BY texts are proposals awaiting contributor approval.
+Edge captures cover the campaign, investigation board, forecast, ending and lab. V9 improves keyboard focus contrast, suppresses transitions with reduced motion and guards office Escape handling while a dialog is open. The 1972 USGS file matches the SHA-256 in the credits. Four local font families include OFL notices. The MIT and CC BY texts are proposals awaiting contributor approval.
 
 The public play URL returned 404. No public demo URL was supplied. The owner requested local review only. Do not submit the earlier video as a recording of the final interface.
+
+Of 16 distinct external Markdown links in SOURCES.md and assets/CREDITS.md, 12 returned HTTP 200. The UNESCO listing and decision, USGS reuse policy and Aqua Republica returned HTTP 403. The decision and USGS policy were also checked through indexed text.
