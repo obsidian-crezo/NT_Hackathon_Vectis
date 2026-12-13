@@ -1,43 +1,25 @@
-# Sources and data notes
+# Sources and credits
 
-## In-game historical record
+## Historical record
 
-Accessed 12 December 2026. The reveal includes NASA Earth Observatory satellite imagery dated 5 February 2002 and 8 February 2007. See [asset credits](assets/CREDITS.md) for attribution and usage terms. The ending includes a schematic. The playable map uses 2004 satellite tiles with simulated wetlands.
+- **H1** · [NASA Earth Observatory](https://science.nasa.gov/earth/earth-observatory/reclaiming-mesopotamias-marshes-38409/) and [Human Rights Watch](https://www.hrw.org/legacy/backgrounder/mena/marsharabs1.htm) document the draining of the marshes under Saddam Hussein, in part to punish Marsh Arabs after uprisings, and the displacement of communities. NASA also describes reflooding after 2003.
+- **H2** · [USGS Earthshots](https://eros.usgs.gov/earthshots/mesopotamian-marshes-iraq) shows wetland loss and partial recovery in the Hammar, Central and Hawizeh marshes.
+- **C1** · [UN Iraq, January 2026](https://iraq.un.org/en/308406-mesopotamian-marshes-world-heritage-brink) describes water shortages affecting fishing and buffalo herding.
+- **C2** · [World Heritage Committee, 2024, paragraph 4](https://whc.unesco.org/en/decisions/8575/) addresses unstable flows and conservation of the Ahwar.
 
-- NASA Earth Observatory, [Reclaiming Mesopotamia’s Marshes](https://science.nasa.gov/earth/earth-observatory/reclaiming-mesopotamias-marshes-38409/) (2009). Supports the account of deliberate drainage under Saddam Hussein and reflooding after his government fell.
-- USGS EROS, [Mesopotamian Marshes Iraq](https://eros.usgs.gov/earthshots/mesopotamian-marshes-iraq) (undated). Landsat imagery documents shrinkage and partial recovery. Identifies the Hammar, Central and Hawizeh systems. Its 1–2 August 1972 Landsat 1 MSS mosaic appears in the reveal. The campaign uses August 2004 NASA GIBS imagery. The game layers are illustrative.
-- United Nations in Iraq, [The Mesopotamian Marshes: A World Heritage on the Brink](https://iraq.un.org/en/308406-mesopotamian-marshes-world-heritage-brink) (15 January 2026). Supports the description of continuing water scarcity and pressures on fishing and herding.
+## Campaign and laboratory
 
-## Recording future data
+The characters, orders and dialogue are fictional. Campaign scores combine seasonal changes, decisions and outstanding repairs. Habitat overlays illustrate these scores. The laboratory uses invented coefficients. Neither model predicts real conditions.
 
-For each future data file, record its source, represented date range, collection method, units and transformations, licence and attribution, verification status and date, and whether the values are synthetic or placeholders. Keep illustrative values separate from observations; never present synthetic values as measurements.
+## Maps and imagery
 
+- **1972** · U.S. Geological Survey, EROS Earthshots. [Landsat 1 MSS mosaic](https://eros.usgs.gov/sites/eros.usgs.gov/files/2022-09/1972_IraqIntro.png), 1–2 August, paths/rows 178/38 and 179/39. [USGS reuse policy](https://www.usgs.gov/faqs/are-usgs-reportspublications-copyrighted).
+- **2002 and 2007** · Robert Simmon and Jesse Allen, NASA Earth Observatory, using NASA Goddard LAADS data. [Images from 5 February 2002 and 8 February 2007](https://science.nasa.gov/earth/earth-observatory/reclaiming-mesopotamias-marshes-38409/), resized. The historical images differ in coverage and instruments.
+- **Playable map** · Reto Stöckli, NASA Earth Observatory. August 2004 MODIS Blue Marble Next Generation composite via [NASA GIBS](https://gibs.earthdata.nasa.gov/), exported in EPSG:4326 for the atlas, tiles and detail image. [NASA media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/). Iraq outline from [Natural Earth, 1:110m](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/), public domain.
 
-## V9 claim ledger
+## Art, type and sound
 
-Reviewed 13 December 2026. The final review checked the World Heritage Committee decision directly, including paragraph 4. All claims below are qualitative. No units or denominators apply.
-
-| ID | Supported paraphrase | Primary source and publication date | Represented period and scope | Section and status |
-|---|---|---|---|---|
-| H1 | Drainage under Saddam Hussein caused severe wetland loss. Reflooding followed the fall of his government. | [NASA Earth Observatory](https://science.nasa.gov/earth/earth-observatory/reclaiming-mesopotamias-marshes-38409/), 6 May 2009 | 1990s and after 2003, southern Iraq | Image commentary, checked |
-| H2 | Landsat records marsh shrinkage and partial recovery. | [USGS Earthshots](https://eros.usgs.gov/earthshots/mesopotamian-marshes-iraq), undated | Historical image series, Mesopotamian Marshes | Site narrative, checked |
-| C1 | Water scarcity continues to put fishing and buffalo herding livelihoods under pressure. | [UN Iraq](https://iraq.un.org/en/308406-mesopotamian-marshes-world-heritage-brink), 15 January 2026 | Conditions described in the 2026 op-ed, southern Iraq | Opening and livelihoods section, checked |
-| C2 | Continuing scarcity and unstable flows pose a conservation concern for the Ahwar property. | [World Heritage Committee](https://whc.unesco.org/en/decisions/8575/), 2024 | Status considered in 2024, Iraqi World Heritage property | Decision 46 COM 7B.49 paragraph 4, checked |
-
-## Related work and the educational gap
-
-Searches on 13 December 2026 included “Mesopotamian marshes interactive map Global Surface Water World Water Game wetland education water management game Aqua Republica” and searches for the UNESCO and NASA marsh records.
-
-| Resource | Audience and experience | Place and present-day context |
-|---|---|---|
-| [USGS Earthshots](https://eros.usgs.gov/earthshots/mesopotamian-marshes-iraq) | Public browser imagery and historical interpretation | Marsh-specific evidence, no decision game |
-| [UNESCO Ahwar listing](https://whc.unesco.org/en/list/1481/) | Public heritage reference with maps and conservation context | Marsh-specific, no playable decisions |
-| [Aqua Republica](https://waterknowledgehub.org/resource/aqua-republica) | Interactive catchment management for water education | General water management, distinct setting |
-| [Geneva Water Hub serious games](https://www.genevawaterhub.org/resources/serious-games) | Training and teaching catalogue | Comparative examples, no claim about the whole field |
-
-These examples support a narrow design opportunity for a short browser lesson that joins fictional choices to the history and continuing pressures of this specific place. The search cannot establish novelty across all educational projects. UNESCO, Iraqi institutions and UN organisations are already engaged.
-
-## Ending evidence
-
-- [Human Rights Watch, The Iraqi Government Assault on the Marsh Arabs](https://www.hrw.org/legacy/backgrounder/mena/marsharabs1.htm), January 2003. Documents the assault on Marsh Arab communities and displacement. NASA H1 above describes the retaliatory purpose of drainage. The administrator, campaign orders, character dialogue and scores are fictional.
-- USGS H2 and NASA H1 supply three separate dated views. Fades through dark frames separate images with different coverage and instruments. The 2004 game backdrop and its simulated overlays are separate from these observations.
+- The fictional office illustration was generated with OpenAI ImageGen. Game code draws the portraits, textures and schematic map.
+- [Cinzel](https://github.com/google/fonts/tree/main/ofl/cinzel) and [IBM Plex Sans Condensed](https://github.com/google/fonts/tree/main/ofl/ibmplexsanscondensed) are bundled with their [SIL Open Font License notices](assets/fonts/).
+- Voices were synthesized locally with sherpa-onnx and Piper en_GB-vctk-medium using the [CSTR VCTK Corpus](https://datashare.ed.ac.uk/handle/10283/3443) by Yamagishi, Veaux and MacDonald ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Speaker IDs are Hassan 95, Noor and narrator 107, Mariam 90, Omar 82, Layla 85 and Sami 60. Dialogue was paced by phrase. The crowd mixes filtered voice fragments.
+- Animal calls, interface sounds, seasonal cues and the film score were synthesized for the game.
