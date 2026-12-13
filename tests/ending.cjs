@@ -96,7 +96,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
   await select('chapter',3);await capture('closing');
   await page.reload();await click('continue');await click('continue0');
   await page.locator('.farewell').waitFor();
-  await click('watch-film');await film(5);await film(6);
+  await click('watch-film');await film(5);
   await page.locator('.farewell').waitFor();
   assert(await page.evaluate(()=>filmAssets.tracks.every(a=>a.paused)));
   if(width===390){

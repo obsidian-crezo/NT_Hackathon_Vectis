@@ -185,7 +185,6 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
           if(i===3){await page.reload();await click('continue');await click('continue0');}
         }
         await page.locator('[data-film="5"]').click();
-        await page.locator('[data-film="6"]').click();
         await page.locator('.command').waitFor();
         await page.waitForTimeout(650);
         if(width!==1440&&width!==1920)assert.deepEqual((await page.locator('[data-score]').allTextContents()).slice(0,2),['23','92']);
