@@ -51,9 +51,6 @@ button:focus-visible,summary:focus-visible{outline:2px solid #f3d798}
 #world-plane>img{filter:saturate(.79) brightness(.82) sepia(.09);pointer-events:none}
 .wet-overlay{pointer-events:none}.world-markers{pointer-events:none}.world-pin{position:absolute;transform:translate(-50%,-50%);border-color:var(--v-brass);pointer-events:auto;min-width:44px;text-align:center;background:#242b23f0;font:700 13px var(--display);box-shadow:0 2px 8px #0009}
 .world-pin[aria-pressed=true]{background:#e7d9b9;color:#2c291f;outline:2px solid #bda16a;outline-offset:2px}
-.region-boundaries{pointer-events:none}
-.region-boundaries>path{fill:none;stroke:none;vector-effect:non-scaling-stroke;stroke-linejoin:round;transition:fill .28s}
-.region-boundaries.region-active-0>path:nth-of-type(1),.region-boundaries.region-active-1>path:nth-of-type(2),.region-boundaries.region-active-2>path:nth-of-type(3){fill:#eacb8215;stroke:#f3d591ab;stroke-width:1.4}
 .water,.reeds{transition:opacity .7s;stroke-width:3}.water{fill:#61a6a4;stroke:#a9e3cd;opacity:var(--water-alpha,.25)}.reeds{fill:#9bb462;stroke:#c4ce88;opacity:var(--reed-alpha,.25)}
 .wet-overlay .patch:is(.water,.reeds){transform-box:fill-box;transform-origin:center}
 .fallback .wet-overlay,.fallback .world-markers{visibility:hidden}
@@ -137,7 +134,6 @@ body[data-screen=menu] .hero>div:after{content:"";position:absolute;inset:0;poin
 .office-caption:not(.wake){max-width:420px}.office-caption:not(.wake) h2{font-size:1.35rem}
 .office-caption.wake{background:#202723f1}
 #world-viewport .world-pin[aria-pressed=false]{opacity:var(--community-alpha,.75)}
-.wet-overlay .ripples{fill:none;stroke:#b6ded7;stroke-width:1.6;stroke-linecap:round;opacity:.37}
 .results .eyebrow{color:#efca88}.result-analysis{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
 body[data-screen=outcome] .results{max-width:1040px}
 .result-analysis section{border-top:1px solid #94734b;padding-top:9px;min-width:0}
@@ -518,10 +514,8 @@ body :is(button,a,summary,input,select):focus-visible{
 .world-pin:hover:not(:disabled),.world-pin:focus-visible:not(:disabled),.world-pin:active:not(:disabled){transform:translate(-12px,-50%)}
 .wet-overlay .patch.water{fill:url(#pool-lines);stroke:#d0eee0;stroke-width:2;stroke-opacity:.9;opacity:.92;filter:drop-shadow(0 1px 2px #153b4388)}
 .wet-overlay .patch.reeds{fill:url(#reed-hatch);stroke:#ccd096;stroke-width:1.2;stroke-opacity:.72}
-.wet-overlay .ripples{stroke:#e3f4dc;stroke-width:2.1;stroke-dasharray:2 7;opacity:.68}
 .distant .wet-overlay .patch.water{stroke:#e0f4df;stroke-width:5;stroke-opacity:1;opacity:1;filter:drop-shadow(0 0 7px #52bdc1d9) drop-shadow(0 1px 2px #153b43)}
 .distant .wet-overlay .patch.reeds{stroke:#e1dc9a;stroke-width:3;stroke-opacity:.85;opacity:.9}
-.distant .wet-overlay .ripples{stroke-width:4;opacity:.82}
 .distant .world-pin{height:26px;gap:5px;padding:2px 6px 2px 5px;font-size:9px;letter-spacing:.07em}
 .distant .world-pin .pin-point{width:7px;height:7px}
 .distant .world-pin small{font-size:7px;margin-top:2px}
@@ -607,14 +601,6 @@ body[data-screen=menu] .title-console .nav button{font-size:clamp(15px,1.6vw,18p
 }
 @media(max-height:510px){.speaker-card .spoken-line{top:0;font-size:14px;width:45vw}}
 
-.wet-overlay :is(.channel-bank,.channel-body,.channel-light,.ripples){fill:none;stroke-linecap:round;stroke-linejoin:round}
-.wet-overlay .channel-bank{stroke:#94c2a7;stroke-width:19;opacity:.46}
-.wet-overlay .channel-body{stroke:#126375;stroke-width:14;opacity:.94}
-.wet-overlay .channel-light{stroke:#59b4bc;stroke-width:7;opacity:.78}
-.wet-overlay .ripples{stroke:#e3fff2;stroke-width:2;stroke-dasharray:3 19;opacity:.83}
-.distant .wet-overlay .channel-bank{stroke-width:24}
-.distant .wet-overlay .channel-body{stroke-width:18}
-.distant .wet-overlay .channel-light{stroke-width:10}
 .wet-overlay .patch.water{stroke:#93caba;stroke-width:2.5}
 .wet-overlay .patch.reeds{stroke:#a7b475;stroke-opacity:.48}
 .world-markers .world-pin{min-width:44px;height:44px;background:#12241e;border-color:#af9c67;text-shadow:none;letter-spacing:.08em}
@@ -627,10 +613,6 @@ body[data-screen=menu] .title-console .nav button{font-size:clamp(15px,1.6vw,18p
  .world-markers .world-pin>span:last-child{top:auto;left:8px;bottom:13px}
  .world-markers .world-pin[aria-pressed=true]>span:last-child{background:#483e23;color:#ffe2a1}
 }
-@media(prefers-reduced-motion:no-preference){
- body:not(.still) .wet-overlay .ripples{animation:downstream 1.9s linear infinite}
- @keyframes downstream{to{stroke-dashoffset:-22}}
-}
 
 .world-markers.distant .world-pin{min-width:52px}
 @media(max-width:600px){
@@ -640,4 +622,9 @@ body[data-screen=menu] .title-console .nav button{font-size:clamp(15px,1.6vw,18p
 .world-markers .world-pin[aria-pressed=true],.world-markers .world-pin:focus-visible{z-index:2}
 @media(max-width:600px){
  .speaker-card .spoken-line{top:auto;bottom:8px}
+}
+
+/* Use the habitat's own geometry and transform for the selected shoreline. */
+#world-plane .wet-overlay .patch.region-selected{
+ stroke:#ffe298;stroke-opacity:1;stroke-width:3.5;vector-effect:non-scaling-stroke;
 }

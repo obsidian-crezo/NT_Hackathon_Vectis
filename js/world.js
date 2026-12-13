@@ -7,7 +7,7 @@ const world=document.createElement('section');
 world.id='world-viewport';
 world.hidden=true;
 world.setAttribute('aria-label','Historical satellite world');
-world.innerHTML='<div id="world-plane"><img alt="False-colour historical satellite raster" draggable="false"><svg class="wet-overlay" viewBox="0 0 1000 966" aria-hidden="true"><path class="water" d="M106 464L153 501 217 516 247 544 359 542 401 567 370 589 279 575 243 561 184 550 108 525 71 532ZM427 481L474 494 525 537 481 548 453 530ZM539 569L589 570 638 620 609 654 555 631 526 610Z"/><path class="reeds" d="M146 307L202 288 259 317 291 364 293 433 254 482 173 472 145 416ZM361 197L421 164 463 179 474 223 450 287 437 344 393 406 362 382 360 310Z"/><path class="ripples" stroke-dasharray="6 9" d="M126 509L222 539 270 559 365 560M443 505L492 528M551 592L603 615"/></svg><div class="world-markers"></div></div>';
+world.innerHTML='<div id="world-plane"><img alt="False-colour historical satellite raster" draggable="false"><svg class="wet-overlay" viewBox="0 0 1000 966" aria-hidden="true"><path class="water" d="M106 464L153 501 217 516 247 544 359 542 401 567 370 589 279 575 243 561 184 550 108 525 71 532ZM427 481L474 494 525 537 481 548 453 530ZM539 569L589 570 638 620 609 654 555 631 526 610Z"/><path class="reeds" d="M146 307L202 288 259 317 291 364 293 433 254 482 173 472 145 416ZM361 197L421 164 463 179 474 223 450 287 437 344 393 406 362 382 360 310Z"/></svg><div class="world-markers"></div></div>';
 const plane=world.firstElementChild;
 let rawImagery=false;
 const image=plane.querySelector('img');
@@ -53,11 +53,6 @@ function paintTiles(c){
  }
 }
 plane.querySelector('.world-markers').innerHTML=worldRegions.map((r,i)=>'<button class="world-pin'+(i===1?' pin-west':'')+'" data-action="inspect'+i+'" style="left:'+r.x/10+'%;top:'+r.y/9.66+'%" aria-label="Inspect '+r.name+' · '+r.label+'"><span class="pin-point" aria-hidden="true"></span><span>'+r.label+'</span></button>').join('');
-const surveyOverlay=document.createElementNS('http://www.w3.org/2000/svg','g');
-surveyOverlay.setAttribute('class','region-boundaries');
-surveyOverlay.setAttribute('aria-hidden','true');
-surveyOverlay.innerHTML='<path d="M328 160L363 142 414 151 458 184 477 223 457 282 430 328 390 365 365 331 355 281Z"/><path d="M197 337L236 313 285 321 321 352 328 402 304 454 267 478 219 451 192 411Z"/><path d="M428 463L475 451 522 475 547 518 536 569 501 599 451 580 423 540Z"/>';
-plane.querySelector('.wet-overlay').append(surveyOverlay);
 // Labels stay at native screen resolution throughout camera movement.
 const markers=plane.querySelector('.world-markers');
 world.append(markers);
@@ -216,14 +211,6 @@ function updateWorldStatus(){
 // Each patch grows around its own centre, keeping disconnected marshes in place.
 const svg=plane.querySelector('.wet-overlay');
 const ns=svg.namespaceURI;
-// Reuse the existing illustrative flow traces. The satellite layer is unchanged.
-const current=svg.querySelector('.ripples');
-for(const layer of ['channel-bank','channel-body','channel-light']){
- const trace=current.cloneNode();
- trace.setAttribute('class',layer);
- trace.removeAttribute('stroke-dasharray');
- svg.insertBefore(trace,current);
-}
 const particlePool=[];
 function getParticles(count){
  for(const dot of particlePool)for(const animation of dot.getAnimations())animation.cancel();
@@ -257,6 +244,8 @@ for(const layer of ['water','reeds']){
  for(const outline of old.getAttribute('d').match(/M[^M]+/g)){
   const patch=document.createElementNS(ns,'path');
   patch.setAttribute('class',layer+' patch');
+  // The two reed beds are Central then Hawizeh. The southern pools form Hammar.
+  patch.dataset.region=layer==='water'?2:1-svg.querySelectorAll('.patch.reeds').length;
   patch.setAttribute('d',shoreline(outline));
    // A stationary, porous margin lets the underlying raster show between pools.
    // Build once per patch. Only the fine surface pattern moves with the wind.
@@ -269,6 +258,13 @@ for(const layer of ['water','reeds']){
     const rim=bank.cloneNode();rim.setAttribute('fill','none');rim.setAttribute('stroke','black');
     rim.setAttribute('stroke-width',width);rim.setAttribute('opacity',alpha);mask.append(rim);
    }
+   const edge=bank.cloneNode();
+   edge.id=id+'-edge';
+   edge.setAttribute('fill','none');
+   edge.setAttribute('stroke','white');
+   edge.setAttribute('stroke-width','1.5');
+   edge.setAttribute('vector-effect','non-scaling-stroke');
+   mask.append(edge);
    svg.querySelector('defs').append(mask);patch.setAttribute('mask','url(#'+id+')');
   svg.insertBefore(patch,old);
  }
@@ -277,7 +273,8 @@ for(const layer of ['water','reeds']){
 svg.insertAdjacentHTML('beforeend','<g class="settlement" fill="#dcc99c" stroke="#504633" stroke-width="1">'+[0,1,2,3,4,5].map((n)=>'<path transform="translate('+(475+n*5)+' '+(522+Math.sin(n)*5)+')" d="M-3 0q1-5 5-4l2 4z"/>').join('')+'</g><g class="marsh-birds" fill="none" stroke="#f2ebcd" stroke-width="1.5"><path d="M385 268q4-2 6 2q1-4 5-5m2 10q4-2 6 2q1-4 5-5"/></g>');
 function habitatScale(values,layer){
  const strength=layer==='reeds'?Math.min(values[2],values[0]*.6+40):values[0];
- return .15+strength/100*1.14;
+ const growth=.15+strength/100*1.14;
+ return layer==='water'?growth*1.24:growth;
 }
 const forecastLayer=document.createElementNS(ns,'g');
 forecastLayer.classList.add('habitat-forecast');
@@ -302,7 +299,7 @@ function drawHabitat(values){
  [...svg.querySelectorAll('.settlement path')].forEach((house,i)=>house.style.display=i<Math.ceil(values[3]/17)?'':'none');
  svg.querySelector('.marsh-birds').style.display=values[2]>=45?'':'none';
  for(const layer of ['water','reeds']){
-  const growth=habitatScale(values,layer)*(layer==='water'?1.24:1);
+  const growth=habitatScale(values,layer);
   for(const patch of svg.querySelectorAll('.'+layer))patch.style.transform='scale('+growth+')';
  }
 }
@@ -318,8 +315,11 @@ function syncWorld(open,resources){
   markers.style.setProperty('--community-alpha',.35+.6*resources[3]/100);
  }
  world.querySelectorAll('.world-pin').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===activeRegion)));
- surveyOverlay.classList.remove('region-active-0','region-active-1','region-active-2');
- surveyOverlay.classList.add('region-active-'+activeRegion);
+ svg.querySelectorAll('.patch').forEach((patch,index)=>{
+  const selected=Number(patch.dataset.region)===activeRegion;
+  patch.classList.toggle('region-selected',selected);
+  svg.querySelector('#bank-'+index+'-edge').style.display=selected?'':'none';
+ });
  cameraUpdate();applyHud();
 }
 function applyHud(){
@@ -354,8 +354,8 @@ function texturePatch(pattern,width,height,count,reed){
  pattern.setAttribute('width',width);pattern.setAttribute('height',height);
  const ground=pattern.querySelector('rect');
  ground.setAttribute('width',width);ground.setAttribute('height',height);
- ground.setAttribute('fill',reed?'#46572a':'#185458');
- pattern.querySelector('path').remove();
+ ground.setAttribute('fill',reed?'#516833':'#146678');
+ pattern.querySelectorAll('path').forEach(mark=>mark.remove());
  let seed=reed?7109:3023;
  for(let j=0;j<115;j++){
   const tuft=document.createElementNS(ns,'ellipse');
@@ -370,7 +370,7 @@ function texturePatch(pattern,width,height,count,reed){
   const size=Math.floor(random()*7)+2;
   mark.setAttribute('d',reed?`M${x} ${y}q1 -3 ${size/2} -${size}m-2 ${size} 5 -2`:`M${x} ${y}q${size} -2 ${size*2} 0`);
   mark.setAttribute('fill','none');
-  mark.setAttribute('stroke',reed?'#c4ce97':'#adced0');
+  mark.setAttribute('stroke',reed?'#c4ce97':'#d8fff6');
   mark.setAttribute('stroke-opacity',String(.12+random()*.41));
   mark.setAttribute('stroke-width','.8');
   pattern.append(mark);
@@ -384,7 +384,7 @@ function animateEnvironment(now){
  if(world.hidden||document.hidden||motionOff())return;
  const dt=Math.min(50,now-(environmentLast||now));environmentLast=now;environmentTime+=dt;
  const t=environmentTime/1000;
- waterPattern.setAttribute('patternTransform','translate('+((t*3)%112)+' '+Math.sin(t*.7)*1.4+')');
+ waterPattern.setAttribute('patternTransform','translate('+((t*6)%112)+' '+Math.sin(t*.7)*1.4+')');
  reedPattern.setAttribute('patternTransform','skewX('+Math.sin(t*1.6)*4+')');
  if(settings.quality!=='low'&&painted.zoom>.4){
   svg.querySelector('.marsh-birds').setAttribute('transform','translate('+Math.sin(t*.17)*18+' '+Math.cos(t*.23)*7+')');
