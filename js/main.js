@@ -23,7 +23,7 @@ const save=()=>write('slot'+slot,run);
 const savedSettings=read('settings',{});
 const settings={
  motion:savedSettings.motion===true,
- tilt:savedSettings.tilt!==false,
+ quality:savedSettings.quality==='low'?'low':'high',
  text:['instant','standard'].includes(savedSettings.text)?savedSettings.text:'standard',
  sound:savedSettings.sound===true,
  volume:Number.isFinite(savedSettings.volume)?clamp(savedSettings.volume):25
@@ -31,9 +31,48 @@ const settings={
 let audioContext;
 let intro='', officeVisit=false, mapEntry=false, officeFocusTimer=0, introTimer=0;
 let labInitial=[60,60,60];
-function sound(){
+let ambience;
+function syncAmbience(){
+ const audible=audioContext&&settings.sound&&settings.volume>0&&(screen==='menu'||screen==='campaign')&&!document.hidden;
+ if(!audible){
+  if(ambience){ambience.source.stop();ambience.gain.disconnect();ambience=null}
+  return;
+ }
+ if(!ambience){
+  const rate=audioContext.sampleRate,buffer=audioContext.createBuffer(1,rate*4,rate);
+  const data=buffer.getChannelData(0);
+  let value=0,seed=9107;
+  for(let i=0;i<data.length;i++){
+   seed=(1664525*seed+1013904223)>>>0;
+   value=.97*value+.03*(seed/2147483648-1);
+   data[i]=value*(.65+.35*Math.sin(i/rate*Math.PI)**2)*Math.min(1,i/900,(data.length-1-i)/900);
+  }
+  const source=audioContext.createBufferSource(),gain=audioContext.createGain();
+  source.buffer=buffer;source.loop=true;source.connect(gain).connect(audioContext.destination);
+  gain.gain.value=0;source.start();ambience={source,gain};
+ }
+ ambience.gain.gain.setTargetAtTime(settings.volume/100*.16,audioContext.currentTime,.12);
+}
+document.addEventListener('visibilitychange',syncAmbience);
+function sound(kind='click'){
  if(!settings.sound||settings.volume===0)return;
- try{audioContext??=new AudioContext();const osc=audioContext.createOscillator(), gain=audioContext.createGain();osc.type='triangle';osc.frequency.setValueAtTime(210,audioContext.currentTime);osc.frequency.exponentialRampToValueAtTime(100,audioContext.currentTime+.12);gain.gain.setValueAtTime(.12*settings.volume/100,audioContext.currentTime);gain.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+.15);osc.connect(gain).connect(audioContext.destination);osc.start();osc.stop(audioContext.currentTime+.16)}catch{}
+ try{
+  audioContext??=new AudioContext();syncAmbience();
+  const t=audioContext.currentTime,gain=audioContext.createGain();
+  gain.connect(audioContext.destination);
+  if(kind==='paper'||kind==='water'){
+   const duration=kind==='paper'?.35:.6,buffer=audioContext.createBuffer(1,audioContext.sampleRate*duration,audioContext.sampleRate);
+   const samples=buffer.getChannelData(0);
+   let seed=1972;
+   for(let i=0;i<samples.length;i++){seed=(1664525*seed+1013904223)>>>0;samples[i]=(seed/4294967296*2-1)*Math.sin(i*.0018)}
+   const source=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter();
+   source.buffer=buffer;filter.type='lowpass';filter.frequency.value=kind==='water'?500:2800;source.connect(filter).connect(gain);
+   gain.gain.setValueAtTime(.06*settings.volume/100,t);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);source.start();source.stop(t+duration);
+  }else{
+   const osc=audioContext.createOscillator();osc.type='sine';osc.frequency.setValueAtTime(kind==='warning'?140:280,t);osc.frequency.exponentialRampToValueAtTime(kind==='warning'?90:220,t+.1);
+   gain.gain.setValueAtTime(.08*settings.volume/100,t);gain.gain.exponentialRampToValueAtTime(.0001,t+.13);osc.connect(gain);osc.start();osc.stop(t+.14);
+  }
+ }catch{}
 }
 const button=(text,action,cls='')=>`<button class="${cls}" data-action="${action}">${text}</button>`;
 const glyphs={letter:['11111','10001','11011','10101','11111'],map:['11011','10101','10101','10101','11011'],journal:['11111','10101','11111','10101','11111'],archive:['11111','10001','11111','10101','11111'],Water:['00100','01110','01110','11111','01110'],Budget:['01110','11011','11011','11011','01110'],Biodiversity:['00011','01111','11110','11100','10000'],Wellbeing:['01010','11111','11111','01110','00100']};
@@ -50,14 +89,23 @@ function office(){
  const objects=[['Chair','chair'],['Letter','open-letter'],['Window','office-map'],['Journal','office-journal']];
  const waking=intro==='entering'||intro==='awakening';
  const art='<div class="office-stage '+(intro==='entering'?'entering':'')+'"><div class="office-picture">'+(!waking?objects.map(([name,id])=>button(name,id,'office-object object-'+id)).join(''):'')+'</div></div>';
- const copy=intro==='entering'?"I don’t recognise this room.":'Someone has left a letter on the desk.';
- return art+`<div class="office-caption ${waking?'wake':''}"><h2>${officeVisit?'The office':'Where am I?'}</h2><p class="dialogue-line" ${waking?'data-typing':''}>${waking?copy:'A letter rests on the desk.'}</p>${waking?nav(button('Continue','wake','primary'),button('Skip intro','skip-intro')):nav(...objects.map(([name,id])=>button(name,id)),...(officeVisit?[button('Return to world','return-world','primary')]:[]))}</div>`+(waking?'<div class="eyelids" aria-hidden="true"></div>':'');
+ const copy=intro==='entering'?"I don’t recognise this room.":'A letter. Someone was expecting me.';
+ return art+`<div class="office-caption ${waking?'wake':''}"><h2>${officeVisit?'The office':'Field office'}</h2><p class="dialogue-line" ${waking?'data-typing':''}>${waking?copy:'A letter rests on the desk.'}</p>${waking?nav(button('Continue','wake','primary'),button('Skip intro','skip-intro')):nav(...objects.map(([name,id])=>button(name,id)),...(officeVisit?[button('Return to world','return-world','primary')]:[]))}</div>`+(waking?'<div class="eyelids" aria-hidden="true"></div>':'');
+}
+function mapTool(action,label,path){
+ return '<button data-action="'+action+'" title="'+label+'" aria-label="'+label+'"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="'+path+'" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65"/></svg></button>';
+}
+function officeObservation(title,copy){
+ const note=document.createElement('section');note.className='office-observation';
+ note.innerHTML='<h2>'+title+'</h2><p>'+copy+'</p>'+button('Back','close-observation');
+ app.append(note);note.querySelector('button').focus();
 }
 function regionPanel(){
  const region=worldRegions[activeRegion];
- return `<aside class="region-panel"><details ${innerWidth>760?'open':''}><summary>Region ${activeRegion+1} · ${region.name}</summary><p>${region.detail}</p><small>Shared campaign indices · approximate regions</small><div class="region-select" aria-label="Regions">${worldRegions.map((zone,i)=>`<button aria-label="Inspect ${zone.name}" aria-pressed="${i===activeRegion}" data-action="inspect${i}">${i+1}</button>`).join('')}</div></details>${nav(button('Journal','journal'),button('Office','visit-office'),button('Archive','archive'))}</aside>`;
+ return `<aside class="region-panel"><details ${''}><summary>Region ${activeRegion+1} · ${region.name}</summary><p>${region.detail}</p><small>Shared campaign indices · approximate regions</small><div class="region-select" aria-label="Regions">${worldRegions.map((zone,i)=>`<button aria-label="Inspect ${zone.name}" aria-pressed="${i===activeRegion}" data-action="inspect${i}">${i+1}</button>`).join('')}</div></details>${nav(button('Journal','journal'),button('Office','visit-office'),button('Archive','archive'))}</aside>`;
 }
 function render(focus=true){
+ syncAmbience();
  document.body.classList.toggle('still',settings.motion);
  document.body.classList.toggle('instant-text',settings.text==='instant');
  const isOffice=screen==='campaign'&&(officeVisit||run.phase==='letter');
@@ -82,7 +130,7 @@ function render(focus=true){
  else if(screen==='campaign'){
   const effect=run.phase==='effect', index=run.history.length-(effect?1:0), turn=campaign[index], last=run.history.at(-1);
   const base=`<header class="strip"><strong>${turn?'Year '+turn.year+' / '+turn.season+' · '+(index+1)+'/8':'Campaign complete'}</strong>${stats(run.resources)}${nav(button('Settings','settings'),button('Menu','menu'))}</header>`;
-  if(run.phase==='reveal')app.innerHTML=base+`<article class="paper shell"><span class="eyebrow" style="color:#66513c">Historical record</span><h2>The place behind the story</h2><p>This place was real. In the archive it has a name.</p><figure class="early-evidence"><img src="assets/marshes-1972.png" alt="False-colour Landsat mosaic of the marshes in August 1972"><figcaption>1–2 August 1972 · Landsat 1 MSS · USGS EROS</figcaption></figure>${evidence}${historical}<p class="comparison"><strong>Your office:</strong> ${describe(initial,run.resources)} in fictional index points.<br><strong>Historical record:</strong> satellite images document physical changes in wetland extent after deliberate drainage and partial reflooding. The game indices cannot be compared numerically with the imagery.</p>${map(true)}${button('Read outcome','outcome','primary')}</article>`;
+  if(run.phase==='reveal')app.innerHTML=base+`<article class="paper shell"><span class="eyebrow" style="color:#66513c">Historical record</span><h2>The place behind the story</h2><p>This place was real. In the archive it has a name.</p><figure class="early-evidence"><img src="assets/marshes-1972.png" alt="False-colour Landsat mosaic of the marshes in August 1972"><figcaption>1–2 August 1972 · Landsat 1 MSS · USGS EROS</figcaption></figure>${evidence}${historical}<p class="comparison"><strong>Your office:</strong> ${describe(initial,run.resources)} in fictional index points.<br><strong>Historical record:</strong> satellite images document physical changes in wetland extent after deliberate drainage and partial reflooding. The game indices cannot be compared numerically with the imagery.</p>${map()}${button('Read outcome','outcome','primary')}</article>`;
   else if(run.phase==='outcome'){
    const title=ending(run.resources,run.rules??1);
    const closing={'A foundation for recovery':'Hassan brings the office key back wrapped in a market receipt. For the first time in two years, the boat made both crossings.','A fragile recovery':'Mariam leaves a list beside the key. There are names against the jobs that are done and names against the ones still waiting.','Unfinished work':'Omar leaves the last repair marked in red. Whoever comes next will need the records of what you tried and what the budget could not cover.'}[title];
@@ -91,13 +139,14 @@ function render(focus=true){
    const draft=turn.choices[selected], forecast=draft&&project(run.resources,turn,draft,run.history,run.rules??1);
    const choices=turn.choices.map((c,i)=>{const next=project(run.resources,turn,c,run.history,run.rules??1);return `<button data-action="choice${i}" aria-pressed="${selected===i}" ${next?'':'disabled'}>${c.id}. ${c.label}<small>${next?describe(run.resources,next):'Unavailable · needs '+(-(run.rules>=2?balance[index][i][1]:c.delta[1]))+' budget'}${run.rules===3?(i===2?' · Defer 1 repair':i===worksChoice[index]?' · Clear 1 overdue repair':' · Support now'):''}</small></button>`}).join('');
    let content=run.phase==='letter'?`<span class="eyebrow" style="color:#66513c">Office correspondence</span><h2>On your desk</h2>${letter}${button('Read the first report','report','primary')}`
-   :`<span class="eyebrow" style="color:#66513c">Report ${index+1} of 8</span><h2>${turn.title}</h2><div class="report"><canvas class="portrait" width="24" height="24" aria-hidden="true"></canvas><div><strong>${turn.speaker}</strong> · ${roles[turn.speaker]}<p class="dialogue-line">“${turn.report}”</p>${run.rules>=2&&delayed(turn,run.history).text?'<p class="memory">'+delayed(turn,run.history).text+'</p>':''}</div></div>${effect?`<div class="effect" role="status"><strong>${turn.choices[last.choice].result}</strong><p>${describe(last.before,last.after)}</p></div>${button(index===7?'Open the historical record':'Next season','next','primary')}`:`<div class="choices">${choices}</div><p id="forecast" aria-live="polite">${run.rules===3?'Overdue repairs: '+backlog(run.history)+' (−1 water and habitat each this season) · ':''}${forecast?describe(run.resources,forecast):'Choose an action to review its forecast.'}</p><button class="primary" data-action="confirm" ${forecast?'':'disabled'}>Confirm decision</button>`}`;
-   app.innerHTML=`<div id="hud">${base}${regionPanel()}<div class="camera-tools">${nav(button('−','zoom-out'),button('+','zoom-in'),button('Tilt','tilt'),button('Overview','atlas'),button('Wetlands','reset-camera'),button('Layers','layers'),button('<span aria-hidden="true">◉</span><span class="sr-only">Hide interface</span>','hide-hud'))}</div><article class="paper field-report">${content}${warning?'<p>'+warning+'</p>':''}</article></div>`;
+   :`<span class="eyebrow" style="color:#66513c">Report ${index+1} of 8</span><h2>${turn.title}</h2><div class="report"><canvas class="portrait" width="24" height="24" aria-hidden="true"></canvas><div><strong>${turn.speaker}</strong> · ${roles[turn.speaker]}<p class="dialogue-line">“${turn.report}”</p>${run.rules>=2&&delayed(turn,run.history).text?'<p class="memory">'+delayed(turn,run.history).text+'</p>':''}</div></div>${effect?`<div class="effect" role="status"><strong>${turn.choices[last.choice].result}</strong><p>${describe(last.before,last.after)}</p></div>${button(index===7?'Open the historical record':'Next season','next','primary')}`:`<div class="choices">${choices}</div><p id="forecast" aria-live="polite">${run.rules===3?'Overdue repairs: '+backlog(run.history)+' (−1 water and habitat each this season) · ':''}${forecast?describe(run.resources,forecast)+'<span class="forecast-map-key">Dashed lines mark the forecast shoreline and reeds.</span>':'Choose an action to preview it on the map.'}</p><button class="primary" data-action="confirm" ${forecast?'':'disabled'}>Confirm decision</button>`}`;
+   showHabitatForecast(run.resources,effect?null:forecast);
+   app.innerHTML=`<div id="hud">${base}${regionPanel()}<div class="camera-tools">${nav(mapTool('zoom-out','Zoom out','M5 12h14'),mapTool('zoom-in','Zoom in','M5 12h14M12 5v14'),mapTool('atlas','Fit country','M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5'),mapTool('reset-camera','Focus wetlands','M3 15q3-3 6 0t6 0t6 0M7 12l-2-6m4 6 2-8m5 8 2-5'),mapTool('layers','Toggle habitat layers','M2 9l10-5 10 5-10 5zM3 13l9 5 9-5M3 17l9 5 9-5'),mapTool('hide-hud','Hide interface','M2 12q10-14 20 0-10 14-20 0zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'))}</div><article class="paper field-report"><button class="report-tab" data-action="fold-report" aria-expanded="true">${forecast&&!effect?'View map forecast':'Season report'}</button>${content}${warning?'<p>'+warning+'</p>':''}</article></div>`;
    app.querySelector('[data-action="zoom-out"]').setAttribute('aria-label','Zoom out');
    app.querySelector('[data-action="zoom-in"]').setAttribute('aria-label','Zoom in');
    applyHud();
    app.querySelector('.field-report').addEventListener('click',e=>e.target.closest('.dialogue-line')?.classList.add('instant'));
-   if(mapEntry){world.classList.remove('map-entry');void world.offsetWidth;world.classList.add('map-entry');mapEntry=false}
+   if(mapEntry){world.classList.remove('map-entry');void world.offsetWidth;world.classList.add('map-entry');app.querySelector('#hud').classList.add('arrive');mapEntry=false}
 
    portrait(turn.speaker,effect);
    if(effect)animateCounters(last.before,last.after);
@@ -152,7 +201,6 @@ function focusOffice(object,show) {
 dialog.addEventListener('close',()=>{
  const picture=app.querySelector('.office-picture');
  if(picture)picture.style.transform='';
- dialog.classList.remove('letter-dialog');
 });
 
 function modal(title,body){
@@ -162,12 +210,112 @@ function modal(title,body){
 }
 const clues=['Two rivers on a sketch','Evaporation in hot weather','A reed house sketch','Maintenance ledger','Bird habitat notes','Illustrative rainfall chart','Letter on shared rivers','Open recovery plan'];
 const notes=['Two channels converge downstream. The sketch has no scale.','Noor notes that heat can increase the amount of water lost to the air.','A fictional drawing shows reeds woven into a curved shelter.','Omar lists sluices that need checking before winter.','Noor notes that habitat recovery depends on water quality as well as water supply.','The bars are invented seasonal illustrations.','Several fictional settlements propose a joint monitoring schedule.','The next administrator will inherit the decisions recorded here.'];
-function map(real=false){
- const labels=real?['Hawizeh','Central','Hammar']:['North wetland','Central wetland','Southern wetland'];
- const pins=real?'':'<div class="map-pins">'+labels.map((label,i)=>'<button data-action="region'+i+'" aria-label="Inspect '+label+'">'+(i+1)+'</button>').join('')+'</div>';
- return `<div class="map-frame"><svg viewBox="0 0 460 205" width="100%" role="img" aria-label="Schematic wetlands threaded by rivers and canals"><rect width="460" height="205" fill="#c3ad7c"/><path d="M0 12h75l65 58h88l54 41h51l70 62h57M0 62h78l58 41h62l66 51h52l53 38h91" fill="none" stroke="#536f70" stroke-width="11"/><path d="M113 72v39h96m22-26v65h101m2-51v66h57" fill="none" stroke="#739794" stroke-width="4" stroke-dasharray="3 2"/>${Array.from({length:62},(_,i)=>'<rect x="'+(25+i*83%410)+'" y="'+(12+i*61%179)+'" width="3" height="6" fill="#526044" opacity=".6"/>').join('')}${labels.map((l,i)=>`<text x="${52+i*128}" y="${34+i*52}" fill="#302820" font-family="monospace" font-weight="bold" font-size="15">${l}</text>`).join('')}<path d="M431 36V13l-6 9m6-9 6 9" stroke="#302820" stroke-width="2" fill="none"/><text x="426" y="52" fill="#302820">N</text></svg>${pins}</div><p><small>Schematic · River channels, canals and reed beds · No geographic scale</small></p>`;
-
+const fieldRegions=[
+ {name:'Hawizeh',x:217,y:37,note:'Explore the eastern marshes along the Iraq–Iran border.'},
+ {name:'Central',x:110,y:70,note:'Explore the reed beds between the Tigris and Euphrates.'},
+ {name:'Hammar',x:167,y:111,note:'Explore the southern marshes along the lower Euphrates.'}
+];
+function map(real=true){
+ return `<figure class="field-map" data-historical="${real}">
+ <div class="field-map-scene"><canvas width="288" height="144" aria-hidden="true"></canvas>
+ <span class="field-compass" aria-hidden="true">↑ N</span>
+ ${fieldRegions.map((region,i)=>`<button type="button" data-field-region="${i}" aria-pressed="false" style="--east:${region.x/2.88}%;--south:${region.y/1.44}%">${real?region.name:worldRegions[i].name}</button>`).join('')}
+ </div>
+ <figcaption><span class="field-note" aria-live="polite">Select a marsh to trace its waterways.</span><small>Illustrated field map · No geographic scale</small></figcaption></figure>`;
 }
+function paintFieldMap(figure,time){
+ const canvas=figure.querySelector('canvas'),g=canvas.getContext('2d');
+ const selected=Number(figure.dataset.selected??-1);
+ const activeChannel=[2,0,1][selected];
+ g.fillStyle='#242e29';g.fillRect(0,0,288,144);
+ const channels=[
+  [[0,20],[40,32],[76,30],[107,51],[161,52],[202,68],[230,68],[288,106]],
+  [[0,69],[43,66],[78,83],[118,90],[149,111],[200,120],[252,111],[288,106]],
+  [[288,14],[253,23],[219,36],[202,68],[225,94],[252,111]]
+ ];
+ const line=(points,colour,width)=>{
+  g.strokeStyle=colour;g.lineWidth=width;g.beginPath();
+  points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+ };
+ for(let i=0;i<650;i++){
+  const x=i*83%288,y=(i*53+Math.floor(i/288)*39)%144;
+  g.fillStyle=['#2d392e','#394534','#45513a','#4d513b'][i%4];g.fillRect(x,y,2+i%4,1+i%3);
+ }
+ fieldRegions.forEach(({x,y},i)=>{
+  const radius=selected===i?1.15:1;
+  for(let j=0;j<22;j++){
+   const dx=Math.round(Math.sin(j*2.399)*((j%7)*4+9)*radius);
+   const dy=Math.round(Math.cos(j*2.399)*((j%7)*2+5)*radius);
+   g.fillStyle=['#4f6950','#62754b','#6c804d','#3f6155'][j%4];
+   g.fillRect(x+dx-5,y+dy-3,13+j%9,6+j%4);
+  }
+ });
+ channels.forEach((path,i)=>{
+  line(path,'#192822',14);line(path,'#355e5b',10);line(path,'#508982',5);
+  if(activeChannel===i)line(path,'#8ac2a7',2);
+  for(let j=1;j<path.length;j++){
+   const [x,y]=path[j-1],[nx,ny]=path[j];
+   for(let k=0;k<3;k++){
+    const f=((k/3+time*(activeChannel===i?.48:.21)+j*.17)%1);
+    g.fillStyle=k===1?'#c3d6a2':'#78aaa0';
+    g.fillRect(Math.round(x+(nx-x)*f),Math.round(y+(ny-y)*f)+(k-1)*2,3+k,1);
+   }
+  }
+ });
+ if(selected>=0){
+  const {x,y}=fieldRegions[selected];
+  const phase=((time-(Number(figure.dataset.pulse)||0))%1.5+1.5)%1.5/1.5;
+  const radius=Math.round(10+phase*22);
+  g.globalAlpha=(1-phase)*.75;
+  g.fillStyle='#f5d788';
+  for(let ray=0;ray<16;ray++){
+   const angle=ray*Math.PI/8;
+   g.fillRect(Math.round(x+Math.cos(angle)*radius),Math.round(y+Math.sin(angle)*radius*.62),2,2);
+  }
+  g.globalAlpha=1;
+ }
+ for(let i=0;i<26;i++){
+  const x=Math.round((i*97+time*(4+i%5))%288),y=(i*43)%144;
+  g.fillStyle=i%3?'#b6b37855':'#f2d98a99';g.fillRect(x,y,i%4?1:2,1);
+ }
+}
+const fieldMaps=new Map();
+function syncFieldMaps(){
+ for(const [figure,frame] of fieldMaps)if(!figure.isConnected){cancelAnimationFrame(frame);fieldMaps.delete(figure)}
+ for(const figure of document.querySelectorAll('.field-map')){
+  if(fieldMaps.has(figure))continue;
+  let last=-Infinity,lastStatic=null;
+  const tick=now=>{
+   if(!figure.isConnected){fieldMaps.delete(figure);return}
+   if(now-last>=32&&!document.hidden){
+    const bounds=figure.getBoundingClientRect();
+    const still=motionOff();
+    const key=figure.dataset.selected??'none';
+    if(bounds.bottom>0&&bounds.top<innerHeight&&(!still||lastStatic!==key)){
+     paintFieldMap(figure,still?0:now/1000);
+     lastStatic=still?key:null;
+    }
+    last=now;
+   }
+   fieldMaps.set(figure,requestAnimationFrame(tick));
+  };
+  tick(0);
+ }
+}
+new MutationObserver(syncFieldMaps).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('click',event=>{
+ const marker=event.target.closest('[data-field-region]');if(!marker)return;
+ const figure=marker.closest('.field-map'),index=Number(marker.dataset.fieldRegion);
+ figure.dataset.selected=index;
+ figure.dataset.pulse=performance.now()/1000;
+ for(const button of figure.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button===marker));
+ figure.querySelector('.field-note').textContent=figure.dataset.historical==='true'?fieldRegions[index].note:worldRegions[index].detail;
+ if(!motionOff()){
+  marker.animate([{outlineOffset:'1px'},{outlineOffset:'8px'},{outlineOffset:'2px'}],{duration:500});
+  figure.querySelector('.field-note').animate([{opacity:.25,translate:'0 5px'},{opacity:1,translate:'0 0'}],{duration:280});
+ }
+ sound('water');
+});
 function draw(){
  const canvas=app.querySelector('.land');if(!canvas)return;
  const g=canvas.getContext('2d'), w=run?.resources[0]??62,b=run?.resources[2]??65;
@@ -187,18 +335,26 @@ function draw(){
  if(canvas.closest('.hero')||run?.phase==='letter')background.src='assets/office.png';
 }
 function portrait(speaker,effect){
- const c=app.querySelector('.portrait');if(!c)return;
- const i=Object.keys(roles).indexOf(speaker),g=c.getContext('2d');
- g.fillStyle=['#59634e','#765c4e','#536f70','#6b624e'][i];g.fillRect(0,0,24,24);
- g.fillStyle=['#4b5d65','#854e3f','#626f52','#b19259'][i];g.fillRect(3,17,18,7);
- g.fillStyle=['#af8060','#c39171','#9b694f','#bb8e69'][i];g.fillRect(7,5,10,14);g.fillRect(6,10,12,4);
- g.fillStyle=['#bbc3a4','#c77a4c','#d5c096','#718699'][i];g.fillRect(2,18,4,6);g.fillRect(18,18,4,6);
- g.fillStyle=['#694a37','#775140','#684332','#8a5e49'][i];g.fillRect(7,13,2,4);g.fillRect(15,13,2,4);
- g.fillStyle='#352c26';g.fillRect(6,4,12,4+i%2);g.fillRect(i%2?16:6,7,2,6);g.fillRect(9,11,2,1);g.fillRect(14,11,2,1);g.fillRect(11,15,effect?4:3,1);
- if(i===0){g.fillStyle='#54483a';g.fillRect(6,16,12,3);g.fillRect(5,3,14,3)}
- if(i===1){g.fillStyle='#a1533d';g.fillRect(5,4,3,15);g.fillRect(16,5,3,14);g.fillRect(6,3,12,3)}
- if(i===2){g.fillStyle='#d6cdb2';g.fillRect(8,10,4,1);g.fillRect(13,10,4,1)}
- if(i===3){g.fillStyle='#a99261';g.fillRect(6,3,12,3);g.fillRect(4,6,16,2)}
+ const canvas=app.querySelector('.portrait');if(!canvas)return;
+ canvas.width=96;canvas.height=96;
+ const g=canvas.getContext('2d'),i=Object.keys(roles).indexOf(speaker);
+ const skin=['#b48a68','#be9677','#a77857','#b68d6d'][i];
+ const coat=['#596d70','#855c4e','#5e7163','#8c8566'][i];
+ const oval=(x,y,rx,ry,colour)=>{g.fillStyle=colour;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill()};
+ g.fillStyle='#39443c';g.fillRect(0,0,96,96);
+ const light=g.createLinearGradient(0,0,96,96);light.addColorStop(0,'#a8ae8966');light.addColorStop(1,'#17282099');g.fillStyle=light;g.fillRect(0,0,96,96);
+ oval(49,101,40,31,coat);g.fillStyle=skin;g.fillRect(39,60,19,23);
+ if(i===1){oval(48,45,29,39,'#66574a');oval(48,42,21,29,skin)}
+ else {oval(48,43,22,30,skin);oval(48,23,24,16,i===3?'#66634f':'#403a30')}
+ oval(27,44,4,8,skin);oval(69,44,4,8,skin);
+ g.strokeStyle='#4b3d30';g.lineWidth=2;
+ for(const x of [34,55]){g.beginPath();g.moveTo(x,38);g.quadraticCurveTo(x+5,35,x+10,38);g.stroke();oval(x+5,42,2,2,'#302d26')}
+ g.strokeStyle='#8c644b';g.beginPath();g.moveTo(49,42);g.lineTo(46,53);g.lineTo(51,54);g.stroke();
+ if(i===0){oval(48,62,17,10,'#625344');oval(48,57,12,5,skin)}
+ g.strokeStyle='#694934';g.beginPath();g.moveTo(41,61);g.quadraticCurveTo(48,effect?65:62,55,61);g.stroke();
+ if(i===2){g.strokeStyle='#c5c4aa';g.strokeRect(31,37,15,11);g.strokeRect(51,37,15,11);g.beginPath();g.moveTo(46,41);g.lineTo(51,41);g.stroke()}
+ if(i===3){g.fillStyle='#b4ac8e';g.fillRect(23,18,50,9)}
+ for(let y=0;y<96;y+=3){g.fillStyle='#11170d0a';g.fillRect(0,y,96,1)}
 }
 function slots(mode){
  modal(mode==='new'?'Choose a save slot':'Resume a campaign',[0,1,2].map(i=>{const s=load(i);return `<p>${mode==='new'||s?button('Slot '+(i+1)+' · '+(s?s.history.length+' of 8 decisions':'empty'),mode+i):'Slot '+(i+1)+' · empty or unreadable'}</p>`}).join(''));
@@ -226,7 +382,7 @@ document.addEventListener('input',event=>{
  const e=event.target;
  if(e.dataset.input!==undefined){inputs[+e.dataset.input]=+e.value;document.querySelector('#val'+e.dataset.input).textContent=e.value;refreshPlot()}
  if(e.dataset.coefficient!==undefined&&e.value!==''){coefficients[+e.dataset.coefficient]=Math.max(0,Math.min(1,+e.value));refreshPlot()}
- if(e.dataset.setting){settings[e.dataset.setting]=e.type==='checkbox'?e.checked:e.tagName==='SELECT'?e.value:+e.value;write('settings',settings);document.body.classList.toggle('still',settings.motion);document.body.classList.toggle('instant-text',settings.text==='instant');if(e.dataset.setting==='tilt'){camera.tilt=settings.tilt?15:0;cameraUpdate()}}
+ if(e.dataset.setting){settings[e.dataset.setting]=e.type==='checkbox'?e.checked:e.tagName==='SELECT'?e.value:+e.value;write('settings',settings);syncAmbience();document.body.classList.toggle('still',settings.motion);document.body.classList.toggle('instant-text',settings.text==='instant');}
 });
 document.addEventListener('click',event=>{
  const a=event.target.closest('button[data-action]')?.dataset.action;if(!a){event.target.closest('.dialogue-line')?.classList.add('instant');return;}
@@ -242,35 +398,46 @@ document.addEventListener('click',event=>{
  case 'menu':screen='menu';officeVisit=false;hudHidden=false;break;
  case 'wake':intro=intro==='entering'?'awakening':'';break;
  case 'skip-intro':intro='';break;
- case 'chair':focusOffice('chair',()=>modal('The chair','<p>Someone was here before me.</p>'));return;
- case 'open-letter':intro='';focusOffice('open-letter',()=>{modal('On your desk','<div class="handwritten">'+letter+'</div>'+button('Review the reports','report','primary'));dialog.classList.add('letter-dialog')});return;
- case 'office-map':focusOffice('office-map',()=>modal('The window','<p>Beyond the glass, the river is already moving.</p>'));return;
- case 'office-journal':focusOffice('office-journal',()=>modal('Desk journal','<p>N. left the journal for the next administrator.</p>'+button('Open archive','archive')));return;
+ case 'close-observation':app.querySelector('.office-observation')?.remove();if(app.querySelector('.office-picture'))app.querySelector('.office-picture').style.transform='';return;
+ case 'chair':focusOffice('chair',()=>officeObservation('The chair','Someone was here before me.'));return;
+ case 'open-letter':sound('paper');intro='';focusOffice('open-letter',()=>{
+  if(app.querySelector('.desk-letter'))return;
+  const sheet=document.createElement('section');sheet.className='desk-letter';
+  const desk=app.querySelector('.object-open-letter').getBoundingClientRect();
+  sheet.style.setProperty('--desk-x',desk.left+desk.width/2+'px');
+  sheet.style.setProperty('--desk-y',desk.top+desk.height/2+'px');
+  sheet.innerHTML='<div class="desk-envelope" aria-hidden="true"></div><article><h2>On your desk</h2><p>The river communities are waiting for your first decision. Their reports are on the desk. Listen to them before you decide what comes next.</p><p class="signature">— N.</p>'+nav(button('Open the reports','report','primary'),button('Back','fold-letter'))+'</article>';
+  for(const child of app.children)child.inert=true;app.append(sheet);sheet.querySelector('button').focus();sheet.addEventListener('click',()=>sheet.getAnimations({subtree:true}).forEach(a=>a.finish()),{once:true});
+ });return;
+ case 'fold-letter':for(const child of app.children)child.inert=false;app.querySelector('.desk-letter')?.remove();if(app.querySelector('.office-picture'))app.querySelector('.office-picture').style.transform='';app.querySelector('.object-open-letter')?.focus();return;
+ case 'office-map':focusOffice('office-map',()=>officeObservation('The window','Beyond the glass, the river is already moving.'));return;
+ case 'office-journal':focusOffice('office-journal',()=>officeObservation('Desk journal','N. left the journal for the next administrator.'));return;
  case 'credits':modal('Credits','<p>The campaign and characters are fictional. The game uses historical satellite imagery with illustrative environmental overlays.</p><p><a href="assets/CREDITS.md">Art and image credits</a> · <a href="SOURCES.md">Historical sources</a> · <a href="docs/METHODOLOGY.md">Model notes</a></p>');return;
  case 'visit-office':officeVisit=true;intro='';break;
  case 'return-world':officeVisit=false;break;
- case 'atlas':setAtlas(true);return;
+ case 'atlas':fitCountry();return;
  case 'layers':rawImagery=!rawImagery;world.classList.toggle('raw',rawImagery);updateWorldStatus();return;
+ case 'fold-report':{const report=app.querySelector('.field-report');const folded=report.classList.toggle('folded');const tab=report.querySelector('.report-tab');tab.setAttribute('aria-expanded',String(!folded));tab.textContent=folded?'Back to season report':selected>=0?'View map forecast':'Season report';return}
  case 'zoom-out':zoomAt(.8);return;
  case 'zoom-in':zoomAt(1.25);return;
- case 'tilt':if(atlasMode)setAtlas(false);camera.tilt=camera.tilt?0:15;cameraUpdate();return;
+
  case 'reset-camera':resetCamera();return;
  case 'hide-hud':case 'restore-hud':toggleHud();return;
  case 'inspect0':case 'inspect1':case 'inspect2':{
-  activeRegion=+a.at(-1);focusWetland(activeRegion);
+  activeRegion=+a.at(-1);
   const panel=app.querySelector('.region-panel');
   panel.outerHTML=regionPanel();
   app.querySelector('.region-panel details').open=true;
   app.querySelector('.region-panel [data-action="'+a+'"]').focus({preventScroll:true});
   syncWorld(true,run.resources);return;}
 
- case 'settings':modal('Settings',`<label><input data-setting="motion" type="checkbox" ${settings.motion?'checked':''}> Reduce motion</label><label><input data-setting="sound" type="checkbox" ${settings.sound?'checked':''}> Sound effects</label><label>Effects volume <input data-setting="volume" type="range" min="0" max="100" value="${settings.volume}"></label><label>Dialogue speed <select data-setting="text"><option value="standard" ${settings.text==="standard"?"selected":""}>Standard</option><option value="instant" ${settings.text==="instant"?"selected":""}>Instant</option></select></label><label><input data-setting="tilt" type="checkbox" ${settings.tilt?"checked":""}> Tilt map by default</label>${button("Reset camera","reset-camera")}`);return;
+ case 'settings':modal('Settings',`<label><input data-setting="motion" type="checkbox" ${settings.motion?'checked':''}> Reduce motion</label><label><input data-setting="sound" type="checkbox" ${settings.sound?'checked':''}> Sound effects</label><label>Map effects <select data-setting="quality"><option value="high" ${settings.quality==="high"?"selected":""}>Full</option><option value="low" ${settings.quality==="low"?"selected":""}>Low</option></select></label><label>Effects volume <input data-setting="volume" type="range" min="0" max="100" value="${settings.volume}"></label><label>Dialogue speed <select data-setting="text"><option value="standard" ${settings.text==="standard"?"selected":""}>Standard</option><option value="instant" ${settings.text==="instant"?"selected":""}>Instant</option></select></label>${button("Reset camera","reset-camera")}`);return;
  case 'letter':modal('Fictional letter',letter);return;
- case 'map':modal('Wetland map',map());return;
+ case 'map':modal('Wetland map',map(false));return;
  case 'region0':case 'region1':case 'region2':modal('Schematic region',['River channels and seasonal reed beds.','Open water beside settlements.','Shallow pools and reed habitat.'][+a.at(-1)]+'<p>Indices describe the whole fictional region.</p>'+stats(run.resources)+button('Back to map','map'));return;
  case 'archive':{
   const unlocked=run?.history.length===8||read('unlocked',false);
-  modal('Archive',`<p>N. is the fictional former administrator. The office records are invented for the campaign.</p><p>${unlocked?'The historical record is available below.':'The historical record opens at the end of any campaign.'}</p>${unlocked?evidence+map(true)+historical:''}${button('Restoration laboratory','lab')}`);return;}
+  modal('Archive',`<p>N. is the fictional former administrator. The office records are invented for the campaign.</p><p>${unlocked?'The historical record is available below.':'The historical record opens at the end of any campaign.'}</p>${unlocked?evidence+map()+historical:''}${button('Restoration laboratory','lab')}`);return;}
  case 'runs':{
   const list=read('runs',[]);
   const valid=Array.isArray(list)?list.filter(h=>Array.isArray(h)&&h.length===8&&h.every(e=>e&&Number.isInteger(e.choice)&&e.choice>=0&&e.choice<3&&bounded(e.after))):[];
@@ -282,13 +449,14 @@ document.addEventListener('click',event=>{
  case 'confirm':{
   if(run.phase!=='report'||selected<0)return;
   const i=run.history.length,t=campaign[i],before=run.resources,after=project(before,t,t.choices[selected],run.history,run.rules??1);if(!after)return;
-  run.history.push({turnId:t.id,choiceId:t.choices[selected].id,choice:selected,before,after,actualDelta:after.map((n,i)=>n-before[i])});run.resources=after;run.phase='effect';selected=-1;save();render();commitFeedback(before,after);return;}
+  run.history.push({turnId:t.id,choiceId:t.choices[selected].id,choice:selected,before,after,actualDelta:after.map((n,i)=>n-before[i])});run.resources=after;run.phase='effect';selected=-1;save();render();app.querySelector('.field-report')?.classList.add('decision-landed');sound(after[0]<before[0]?'warning':'water');commitFeedback(before,after);return;}
  case 'next':
+  if(run.phase==='effect'&&run.history.length<8)seasonTransition();
   if(run.phase!=='effect')return;
   run.phase=run.history.length===8?'reveal':'report';
   if(run.phase==='reveal'){write('unlocked',true);const old=read('runs',[]);write('runs',[run.history,...(Array.isArray(old)?old:[])].slice(0,10))}
   save();break;
- case 'outcome':run.phase='outcome';save();break;
+ case 'outcome':run.phase='outcome';save();render();if(!motionOff())app.querySelector('.results')?.animate([{opacity:.12,clipPath:'inset(46% 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:640,easing:'cubic-bezier(.2,.7,.2,1)'});return;
  case 'replay':slots('new');return;
  case 'lab':labFrom=screen;screen='lab';if(dialog.open)dialog.close();break;
  case 'lab-back':screen=labFrom;break;
@@ -307,3 +475,5 @@ document.addEventListener('click',event=>{
  const open=advanced();render();if(open&&advanced()===false&&document.querySelector('#advanced'))document.querySelector('#advanced').open=true;
 });
 render(false);
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){clearTimeout(officeFocusTimer);const picture=app.querySelector('.office-picture');if(picture&&!dialog.open)picture.style.transform='';app.querySelector('.desk-letter [data-action=fold-letter]')?.click();app.querySelector('[data-action=close-observation]')?.click()}});

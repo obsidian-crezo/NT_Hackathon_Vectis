@@ -15,3 +15,9 @@ The overview uses NASA GIBS Blue Marble Next Generation, an August 2004 MODIS co
 The overview boundary is from [Natural Earth 1:110m Admin 0](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/), public domain.
 
 The surrounding atlas imagery uses the same GIBS layer and date. The lower-resolution EPSG:4326 export extends from 11.5–75.5°E and 11.5–53.5°N so tall screens retain geographical context.
+
+## Continuous map
+
+The playable map uses one August 2004 Blue Marble composite in EPSG:4326. Local WebP tiles cover the existing wide and country footprints plus a detail request at 45–49°E, 30–33°N, sampled at 200 pixels per degree. Zoom beyond that grid magnifies the same observations. The 1972 image remains historical evidence. Habitat boundaries and numbered locations illustrate the campaign.
+
+Character portraits are original procedural illustrations of fictional characters, drawn by project code with AI assistance.

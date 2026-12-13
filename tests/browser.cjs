@@ -9,7 +9,7 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.BROWSER_PATH || undefined, channel: process.env.BROWSER_PATH ? undefined : 'msedge' });
   try {
-    for (const [width,height] of [[360,900],[390,844],[768,900],[1366,768],[1440,900],[1920,1080],[844,390]]) {
+    for (const [width,height] of [[360,900],[390,844],[1280,720],[1366,768],[1440,900],[1920,1080],[844,390]]) {
       const touch=width<768||height<500;
       const page = await browser.newPage({viewport:{width,height}, hasTouch:touch, reducedMotion:width===390?'reduce':'no-preference'});
       page.setDefaultTimeout(8000);
@@ -60,12 +60,12 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
         }
         await click('restore-hud');assert(await page.locator('#hud').isVisible());
         await click('zoom-in');assert((await page.evaluate(()=>camera.zoom))>1);
-        await click('tilt');assert.equal(await page.evaluate(()=>camera.tilt),0);
+
         await capture('zoom');
         await click('reset-camera');
         await page.waitForFunction(()=>Math.abs(painted.zoom-1)<.01);
         const errorsInAlignment=await page.evaluate(()=>worldRegions.map((region,i)=>{
-          const raster=image.getBoundingClientRect(), marker=world.querySelectorAll('.world-pin')[i].getBoundingClientRect();
+          const raster=plane.getBoundingClientRect(), marker=world.querySelectorAll('.world-pin')[i].getBoundingClientRect();
           return Math.hypot(marker.x+marker.width/2-(raster.x+raster.width*region.x/1000),marker.y+marker.height/2-(raster.y+raster.height*region.y/966));
         }));
         assert(errorsInAlignment.every(distance=>distance<2));
@@ -75,19 +75,24 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
         const beforeWheel=await page.evaluate(()=>camera.zoom);
         await page.locator('.field-report').hover();await page.mouse.wheel(0,140);
         assert.equal(await page.evaluate(()=>camera.zoom),beforeWheel);
-        await click('atlas');await capture('overview');
-        assert(await page.evaluate(()=>atlasMode && atlas.complete && atlas.naturalWidth===1344));
-        assert(await page.evaluate(()=>{
-          const r=atlas.getBoundingClientRect();
-          const point=(lon,lat)=>[r.left+(lon-33)/21*r.width,r.top+(40-lat)/15*r.height];
-          return [[38.79,37.4],[48.58,29.05]].every(([lon,lat])=>{const [x,y]=point(lon,lat);return x>=0&&y>=0&&x<=innerWidth&&y<=innerHeight});
-        }));
-        await page.locator('.atlas-locator').click();
+        await click('atlas');await page.waitForFunction(()=>[...terrain.querySelectorAll('img')].every(i=>i.complete&&i.naturalWidth));await capture('overview');
+        assert(await page.evaluate(()=>Math.abs(camera.zoom-countryScale())<.001));
+        await page.keyboard.press('/');
+        await page.mouse.move(width*.5,height*.5);
+        for(const direction of [-1,1]){
+          for(let step=0;step<21;step++){
+            const prev=await page.evaluate(()=>camera.zoom);
+            await page.mouse.wheel(0,direction*48);await page.waitForTimeout(40);
+            const now=await page.evaluate(()=>camera.zoom);
+            assert(Math.abs(Math.log(now/prev))<.1);
+          }
+        }
+        await page.keyboard.press('/');
         await click('reset-camera');await click('layers');assert(await page.locator('.wet-overlay').isHidden());await click('layers');
         for(const index of [0,1,2]){
           if(await page.locator('.region-select').isHidden())await page.locator('.region-panel summary').click();
           await page.locator('.region-select [data-action=inspect'+index+']').click();
-          assert(await page.evaluate(()=>camera.zoom>2));
+          assert(await page.evaluate(()=>camera.zoom===1));
         }
         await click('reset-camera');
         let previousWidth=0;
@@ -95,16 +100,48 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
           await page.evaluate(v=>drawHabitat([v,60,v,60]),v);const patch=await page.locator('.water.patch').first().boundingBox();assert(patch.width>previousWidth);previousWidth=patch.width;await capture('coverage-'+v);
         }
         await page.evaluate(()=>drawHabitat(run.resources));
+        if(width===1280){
+          const drift=await page.evaluate(async()=>{
+            document.body.classList.remove('still');
+            camera.x=0;camera.y=0;camera.zoom=1.2;cameraUpdate();
+            await new Promise(resolve=>setTimeout(resolve,450));
+            const x=innerWidth*.57,y=innerHeight*.39;
+            let worst=0,frames=0;
+            for(const direction of [.937,1/.937]){
+              for(let step=0;step<24;step++){
+                const u=(x-innerWidth/2-camera.x)/camera.zoom;
+                const v=(y-innerHeight/2-camera.y)/camera.zoom;
+                const clampedAnchor=()=>Math.hypot(innerWidth/2+camera.x+u*camera.zoom-x,innerHeight/2+camera.y+v*camera.zoom-y);
+                zoomAt(direction,x,y);
+                for(let i=0;i<6;i++){
+                  await new Promise(requestAnimationFrame);
+                  if(clampedAnchor()<.01){
+                    worst=Math.max(worst,Math.hypot(innerWidth/2+painted.x+u*painted.zoom-x,innerHeight/2+painted.y+v*painted.zoom-y));
+                    frames++;
+                  }
+                }
+              }
+              if(direction<1){
+                camera.x+=40;cameraUpdate();
+                await new Promise(resolve=>setTimeout(resolve,500));
+              }
+            }
+            if(frames<200)throw Error('Insufficient unclamped frames: '+frames);
+            document.body.classList.add('still');return worst;
+          });
+          assert(drift<8,'Animated cursor anchor drift: '+drift);
+          console.log('Animated cursor anchor max drift: '+drift.toFixed(2)+' CSS px');
+        }
         const geometry=await page.evaluate(()=>{
           camera.zoom=2;camera.x=0;camera.y=0;cameraUpdate();
-          const sample=()=>image.getBoundingClientRect();
+          const sample=()=>plane.getBoundingClientRect();
           const ax=innerWidth*.55,ay=innerHeight*.48,r=sample();
           const fx=(ax-r.x)/r.width,fy=(ay-r.y)/r.height;
           zoomAt(1.15,ax,ay);
           const next=sample();
           return Math.hypot(next.x+fx*next.width-ax,next.y+fy*next.height-ay);
         });assert(geometry<1);
-        const extents=()=>page.evaluate(()=>svg.querySelector('.patch').getBoundingClientRect().width/image.getBoundingClientRect().width);
+        const extents=()=>page.evaluate(()=>svg.querySelector('.patch').getBoundingClientRect().width/plane.getBoundingClientRect().width);
         const fraction=await extents();
         await page.setViewportSize({width:width+12,height:height+8});await page.waitForTimeout(80);
         assert(Math.abs(fraction-await extents())<.001);
@@ -123,10 +160,14 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
           const pathChoice=width===1440?[0,0,1,0,0,1,2,2][i]:width===1920?[1,1,0,1,1,0,2,2][i]:2;
           await click(await action('choice'+pathChoice).isEnabled()?'choice'+pathChoice:'choice2');
           if(i===0){
+            assert(await page.locator('.habitat-forecast path').count()>0);
+            const previewResources=await page.evaluate(()=>run.resources.slice());
+            assert.deepEqual(previewResources,[62,70,65,66]);
             await capture('forecast');
             await action('confirm').evaluate(el=>{el.click();el.click()});
           }else await click('confirm');
           assert.equal(await page.evaluate(()=>load(0).history.length),i+1);
+          assert.equal(await page.locator('.habitat-forecast path').count(),0);
           if(i===0)await capture('effect');
           if(i<4)assert(await page.evaluate(()=>window.baselinePlane===document.querySelector('#world-plane')));
           await click('next');
@@ -136,6 +177,14 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
         await capture('reveal');
         await page.locator('.evidence img').first().scrollIntoViewIfNeeded();
         await page.waitForFunction(()=>[...document.querySelectorAll('.evidence img')].every(img=>img.complete&&img.naturalWidth>0));
+        const field=page.locator('.field-map');
+        await field.getByRole('button',{name:'Hawizeh'}).click();
+        assert.equal(await field.getByRole('button',{name:'Hawizeh'}).getAttribute('aria-pressed'),'true');
+        assert.match(await field.locator('.field-note').textContent(),/Iraq/);
+        await field.getByRole('button',{name:'Hammar'}).focus();
+        await page.keyboard.press('Enter');
+        assert.equal(await field.getByRole('button',{name:'Hammar'}).getAttribute('aria-pressed'),'true');
+        await capture('field-map');
         await click('outcome');await capture('outcome');
         const ledger=page.locator('.result-analysis table').first();
         if(width!==1440&&width!==1920)assert.deepEqual(await ledger.locator('tbody tr').first().locator('td').allTextContents(),['62','23','-39','70','-47']);
@@ -157,7 +206,7 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
         assert.match(csv[1],/^current,0,60,60,60,/);
         await click('reset');await noOverflow();await click('lab-back');await click('menu');await click('runs');await heading('Past campaigns');await close();
         await click('new');await click('new1');await click('skip-intro');await click('open-letter');await click('report');await click('menu');
-        await click('new');await click('new0');await click('overwrite0');await heading('Where am I?');
+        await click('new');await click('new0');await click('overwrite0');await heading('Field office');
         assert.equal(await page.evaluate(()=>load(1).phase),'report');
         await noOverflow();
         await page.evaluate(()=>{
@@ -183,7 +232,12 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
       await opening.locator('[data-action=new0]').click();
       await opening.locator('.office-caption:not(.wake)').waitFor({timeout:6500});
       await opening.locator('.object-open-letter').click();
-      await opening.locator('.letter-dialog[open]').waitFor();
+      await opening.locator('.desk-letter').waitFor();
+      const anchorError=await opening.evaluate(()=>{
+        const sheet=document.querySelector('.desk-letter'),desk=document.querySelector('.object-open-letter').getBoundingClientRect();
+        return Math.hypot(parseFloat(sheet.style.getPropertyValue('--desk-x'))-desk.x-desk.width/2,parseFloat(sheet.style.getPropertyValue('--desk-y'))-desk.y-desk.height/2);
+      });
+      assert(anchorError<2,'Envelope missed its desk hotspot');
       assert.match(await opening.locator('.office-picture').evaluate(el=>el.style.transform),/scale\(1\.19\)/);
       await opening.keyboard.press('Escape');
       assert.equal(await opening.locator('.office-picture').evaluate(el=>el.style.transform),'');

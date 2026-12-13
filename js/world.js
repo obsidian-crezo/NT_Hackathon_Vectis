@@ -3,33 +3,43 @@ const worldRegions=[
  {name:'Central wetland',x:252,y:405,detail:'Interconnected channels cross the central reed beds.'},
  {name:'Southern wetland',x:483,y:530,detail:'Open water and low banks connect the southern channels.'}
 ];
-const worldAsset='assets/marshes-1972.png';
-const preloadWorld=new Image();
-preloadWorld.src=worldAsset;
 const world=document.createElement('section');
 world.id='world-viewport';
 world.hidden=true;
 world.setAttribute('aria-label','Historical satellite world');
 world.innerHTML='<div id="world-plane"><img alt="False-colour historical satellite raster" draggable="false"><svg class="wet-overlay" viewBox="0 0 1000 966" aria-hidden="true"><path class="water" d="M106 464L153 501 217 516 247 544 359 542 401 567 370 589 279 575 243 561 184 550 108 525 71 532ZM427 481L474 494 525 537 481 548 453 530ZM539 569L589 570 638 620 609 654 555 631 526 610Z"/><path class="reeds" d="M146 307L202 288 259 317 291 364 293 433 254 482 173 472 145 416ZM361 197L421 164 463 179 474 223 450 287 437 344 393 406 362 382 360 310Z"/><path class="ripples" stroke-dasharray="6 9" d="M126 509L222 539 270 559 365 560M443 505L492 528M551 592L603 615"/></svg><div class="world-markers"></div></div>';
 const plane=world.firstElementChild;
-const atlas=document.createElement('img');
-atlas.className='atlas-image';
-atlas.alt='Regional geographical context from the August 2004 MODIS composite';
-atlas.src='assets/country-2004.jpg';
-atlas.draggable=false;
-const atlasPlate=document.createElement('div');
-atlasPlate.className='atlas-plane';
-const boundary=new Image();
-boundary.alt='Country boundary';boundary.src='assets/country-outline.svg';
-atlasPlate.append(atlas,boundary);world.prepend(atlasPlate);
-const locator=document.createElement('button');
-locator.className='atlas-locator';locator.dataset.action='reset-camera';
-locator.textContent='Explore wetlands ↗';locator.setAttribute('aria-label','Open historical wetlands detail');
-atlasPlate.append(locator);
-let atlasMode=false, rawImagery=false;
+let rawImagery=false;
 const image=plane.querySelector('img');
-image.src=worldAsset;
-image.addEventListener('error',()=>{if(!image.src.endsWith('marshes-2007.jpg')){image.src='assets/marshes-2007.jpg';world.classList.add('fallback');updateWorldStatus()}});
+image.remove();
+plane.style.width='1000px';plane.style.height='750px';
+plane.querySelector('svg').setAttribute('preserveAspectRatio','none');
+const terrain=document.createElement('div');terrain.className='terrain';plane.prepend(terrain);
+// EPSG:4326, 250 world units per degree. The detail origin is 45 E, 33 N.
+const levels=[[11.5,53.5,32,2048,1344],[33,40,64,1344,960],[45,33,200,800,600]];
+const baseRaster=new Image();baseRaster.src='assets/atlas-context.jpg';baseRaster.alt='';
+baseRaster.style.cssText='position:absolute;left:-8375px;top:-5125px;width:16000px;height:10500px;max-width:none';
+terrain.prepend(baseRaster);
+const countryLine=new Image();countryLine.alt='';countryLine.src='assets/country-outline.svg';
+countryLine.style.cssText='position:absolute;left:-3000px;top:-1750px;width:5250px;height:3750px;max-width:none;z-index:3;pointer-events:none';
+terrain.append(countryLine);
+const tiles=new Map();
+function paintTiles(c){
+ const scale=c.zoom;
+ for(const [level,[west,north,density,width,height]] of levels.entries()){
+  const unit=250/density;
+  for(let row=0;row<Math.ceil(height/256);row++)for(let col=0;col<Math.ceil(width/256);col++){
+   const key=level+'-'+col+'-'+row;
+   const x=(west-45)*250+col*256*unit,y=(33-north)*250+row*256*unit;
+   const sx=(x-500)*scale+c.x+innerWidth/2,sy=(y-375)*scale+c.y+innerHeight/2;
+   if(sx>innerWidth+256||sy>innerHeight+256||sx+(256*unit)*scale< -256||sy+(256*unit)*scale< -256||tiles.has(key))continue;
+   const tile=new Image();tile.alt='';tile.draggable=false;
+   tile.style.cssText='position:absolute;left:'+x+'px;top:'+y+'px;width:'+(Math.min(256,width-col*256)*unit+.05)+'px;height:'+(Math.min(256,height-row*256)*unit+.05)+'px;z-index:'+level;
+   tile.onload=()=>{if(!motionOff())tile.animate([{opacity:0},{opacity:1}],{duration:180})};
+   tile.src='assets/tiles/'+key+'.webp';terrain.append(tile);tiles.set(key,tile);
+  }
+ }
+}
 plane.querySelector('.world-markers').innerHTML=worldRegions.map((r,i)=>'<button class="world-pin" data-action="inspect'+i+'" style="left:'+r.x/10+'%;top:'+r.y/9.66+'%" aria-label="Inspect '+r.name+'">'+String(i+1).padStart(2,'0')+'</button>').join('');
 document.body.prepend(world);
 const worldCredit=document.createElement('div');
@@ -43,39 +53,17 @@ let previousResources=null;
 const pointers=new Map();
 let distance=0, dragged=false;
 const motionOff=()=>document.body.classList.contains('still')||matchMedia('(prefers-reduced-motion: reduce)').matches;
-function setAtlas(enabled){
- atlasMode=enabled;
- world.classList.toggle('atlas',enabled);
- document.body.classList.toggle('atlas-open',enabled);
- camera={x:0,y:0,zoom:1,tilt:enabled?0:settings.tilt?15:0};
- painted={...camera};
- cameraUpdate();updateWorldStatus();applyHud();
-}
-function focusWetland(index){
- if(atlasMode)setAtlas(false);
- camera.zoom=2.3;
- const r=worldRegions[index], scale=scaleAt(camera);
- camera.x=(500-r.x)*scale;
- camera.y=(483-r.y)*scale*Math.cos(camera.tilt*Math.PI/180);
- cameraUpdate();
-}
-function atlasScale(){return Math.min(innerWidth/850,innerHeight/740)}
-function scaleAt(c){return Math.max(innerWidth/1000,innerHeight/(966*Math.cos(c.tilt*Math.PI/180)))*c.zoom*1.02}
+function countryScale(){return Math.min(innerWidth/(13*250),innerHeight/(10.8*250))}
+function fitCountry(){camera.zoom=countryScale();camera.x=3.5*250*camera.zoom;camera.y=1.7*250*camera.zoom;cameraUpdate()}
 function constrain(c){
- if(atlasMode){
-  const scale=atlasScale()*c.zoom;
-  for(const [axis,size,view] of [['x',1344,innerWidth],['y',960,innerHeight]]){
-   const limit=Math.max(0,(size*scale-view)/2);c[axis]=Math.max(-limit,Math.min(limit,c[axis]));
-  }
-  return;
- }
- const scale=scaleAt(c), w=Math.max(0,(1000*scale-innerWidth)/2),h=Math.max(0,(966*scale*Math.cos(c.tilt*Math.PI/180)-innerHeight)/2);
+ const w=Math.max(0,Math.min(47-11.5,75.5-47)*250*c.zoom-innerWidth/2);
+ const h=Math.max(0,Math.min(53.5-31.5,31.5-11.5)*250*c.zoom-innerHeight/2);
  c.x=Math.max(-w,Math.min(w,c.x));c.y=Math.max(-h,Math.min(h,c.y));
 }
 function cameraPaint(){
- constrain(painted);
- if(atlasMode){atlasPlate.style.transform='translate(-50%,-50%) translate('+painted.x+'px,'+painted.y+'px) scale('+atlasScale()*painted.zoom+')';return}
- plane.style.transform='translate(-50%, -50%) translate('+painted.x+'px,'+painted.y+'px) scale('+scaleAt(painted)+') rotateX('+painted.tilt+'deg)';
+ constrain(painted);paintTiles(painted);
+ plane.style.transform='translate(-50%,-50%) translate('+painted.x+'px,'+painted.y+'px) scale('+painted.zoom+')';
+ plane.classList.toggle('distant',painted.zoom<.45);countryLine.style.opacity=String(Math.max(0,Math.min(1,(.6-painted.zoom)*4)));
 }
 function cameraUpdate(){
  constrain(camera);
@@ -93,11 +81,9 @@ function cameraUpdate(){
  };
  frame=requestAnimationFrame(tick);
 }
-function resetCamera(){setAtlas(false);camera={x:0,y:0,zoom:1,tilt:settings.tilt?15:0};cameraUpdate()}
+function resetCamera(){camera={x:0,y:0,zoom:1,tilt:0};cameraUpdate()}
 function zoomAt(amount,x=innerWidth/2,y=innerHeight/2){
- if(!atlasMode&&camera.zoom*amount<.99){setAtlas(true);return}
- if(atlasMode&&camera.zoom*amount>2){setAtlas(false);return}
- const zoom=Math.max(1,Math.min(4,camera.zoom*amount)), factor=zoom/camera.zoom;
+ const zoom=Math.max(countryScale()*.85,Math.min(4,camera.zoom*amount)),factor=zoom/camera.zoom;
  camera.x=x-innerWidth/2-(x-innerWidth/2-camera.x)*factor;
  camera.y=y-innerHeight/2-(y-innerHeight/2-camera.y)*factor;
  camera.zoom=zoom;cameraUpdate();
@@ -120,24 +106,64 @@ world.addEventListener('pointermove',e=>{
 for(const name of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(name,e=>{pointers.delete(e.pointerId);distance=0});
 world.addEventListener('click',e=>{if(dragged&&e.detail){e.stopPropagation();e.preventDefault();dragged=false}},true);
 window.addEventListener('resize',cameraUpdate);
+const transientEffects=new Set();
+function playEffect(element,frames,options,remove=false){
+ const animation=element.animate(frames,options);
+ transientEffects.add(animation);
+ animation.finished.catch(()=>{}).finally(()=>{
+  transientEffects.delete(animation);
+  if(remove)element.remove();
+ });
+}
 function commitFeedback(before,after){
  if(motionOff())return;
+ const region=worldRegions[activeRegion];
+ const deltas=[after[0]-before[0],after[2]-before[2]];
+ const count=settings.quality==='low'?4:innerWidth<720?12:24;
+ const particles=getParticles(count);
+ particles.forEach((dot,i)=>{
+  const angle=i*2.39996,radius=8+i*.7;
+  const dx=Math.cos(angle)*radius,dy=Math.sin(angle)*radius;
+  dot.setAttribute('cx',region.x+dx);dot.setAttribute('cy',region.y+dy);
+  dot.setAttribute('fill',deltas[i%2]<0?'#ebbc73':'#b8dfcd');
+  playEffect(dot,[{opacity:0},{opacity:1,offset:.25},{opacity:0,transform:'translate('+dx+'px,'+dy+'px)'}],{duration:780,delay:220+i*7});
+ });
+ for(let wave=0;wave<3;wave++){
+  const ring=document.createElementNS(ns,'circle');
+  ring.setAttribute('cx',region.x);ring.setAttribute('cy',region.y);
+  ring.setAttribute('r',10);ring.setAttribute('fill','none');
+  ring.setAttribute('stroke',deltas[wave%2]<0?'#efb758':'#99ddd1');
+  ring.setAttribute('stroke-width','2');ring.setAttribute('stroke-dasharray',wave?'3 5':'7 3');
+  ring.style.opacity='0';
+  svg.append(ring);
+  playEffect(ring,[{r:'10',opacity:.9},{r:'76',opacity:0}],{duration:850,delay:wave*125,easing:'ease-out'},true);
+ }
  const pin=world.querySelectorAll('.world-pin')[activeRegion];
- pin.animate([{outlineOffset:'2px'},{outlineOffset:'10px'},{outlineOffset:'2px'}],{duration:800});
+ playEffect(pin,[{outlineOffset:'2px'},{outlineOffset:'10px'},{outlineOffset:'2px'}],{duration:500,delay:150});
  document.querySelectorAll('#hud .readout').forEach((el,i)=>{
   const diff=after[i]-before[i];if(!diff)return;
   const flag=document.createElement('b');flag.className='index-change';
   flag.textContent=(diff>0?'+':'')+diff;el.append(flag);
-  flag.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-14px)'}],{duration:950}).finished.then(()=>flag.remove());
+  playEffect(flag,[{opacity:0},{opacity:1,offset:.2},{opacity:0,transform:'translateY(-14px)'}],{duration:700,delay:300},true);
  });
 }
 function updateWorldStatus(){
- document.querySelector('#raster-credit').textContent=atlasMode?'Geographical context · NASA MODIS · August 2004':(world.classList.contains('fallback')?'Historical imagery · NASA Earth Observatory':'Historical imagery · USGS EROS / Landsat 1')+(rawImagery?' · original image':' · illustrative habitat');
+ document.querySelector('#raster-credit').textContent='NASA MODIS · August 2004'+(rawImagery?'':' · illustrative habitat');
 }
 // Each patch grows around its own centre, keeping disconnected marshes in place.
 const svg=plane.querySelector('.wet-overlay');
 const ns=svg.namespaceURI;
-svg.insertAdjacentHTML('afterbegin','<defs><pattern id="reed-hatch" width="9" height="8" patternUnits="userSpaceOnUse"><rect width="9" height="8" fill="#819460" fill-opacity=".3"/><path d="M2 6l1-4m0 4 2-3m2 4 1-2" fill="none" stroke="#c1c88b" stroke-width=".85"/></pattern><pattern id="pool-lines" width="20" height="12" patternUnits="userSpaceOnUse"><rect width="20" height="12" fill="#558d91" fill-opacity=".55"/><path d="M1 8q3-2 7-1m6-5h3" stroke="#c4d9ca" fill="none" stroke-opacity=".55"/></pattern></defs>');
+const particlePool=[];
+function getParticles(count){
+ for(const dot of particlePool)for(const animation of dot.getAnimations())animation.cancel();
+ while(particlePool.length<count){
+  const dot=document.createElementNS(ns,'circle');
+  dot.setAttribute('r','1.8');dot.setAttribute('opacity','0');
+  svg.append(dot);particlePool.push(dot);
+ }
+ return particlePool.slice(0,count);
+}
+svg.insertAdjacentHTML('afterbegin','<defs><pattern id="dry-cracks" width="30" height="26" patternUnits="userSpaceOnUse"><rect width="30" height="26" fill="#ad8c59" fill-opacity=".55"/><path d="M0 8l12 3 6-11m-6 11 3 9 15 4m-15-4-15 5m18-25 8 12 4-2" fill="none" stroke="#79613b" stroke-opacity=".45" stroke-width=".8"/></pattern><pattern id="reed-hatch" width="9" height="8" patternUnits="userSpaceOnUse"><rect width="9" height="8" fill="#788e46" fill-opacity=".72"/><path d="M2 6l1-4m0 4 2-3m2 4 1-2" fill="none" stroke="#c1c88b" stroke-width=".85"/></pattern><pattern id="pool-lines" width="20" height="12" patternUnits="userSpaceOnUse"><rect width="20" height="12" fill="#357c8b" fill-opacity=".88"/><path d="M1 8q3-2 7-1m6-5h3" stroke="#c4d9ca" fill="none" stroke-opacity=".55"/></pattern></defs>');
 function shoreline(outline){
  const n=outline.match(/-?\d+(?:\.\d+)?/g).map(Number),pts=[];
  for(let i=0;i<n.length;i+=2){
@@ -153,6 +179,9 @@ function shoreline(outline){
 }
 for(const layer of ['water','reeds']){
  const old=svg.querySelector('.'+layer);
+ if(layer==='water'){
+  const dry=old.cloneNode(true);dry.setAttribute('class','dry-ground');dry.setAttribute('fill','url(#dry-cracks)');svg.insertBefore(dry,old);
+ }
  for(const outline of old.getAttribute('d').match(/M[^M]+/g)){
   const patch=document.createElementNS(ns,'path');
   patch.setAttribute('class',layer+' patch');
@@ -162,18 +191,41 @@ for(const layer of ['water','reeds']){
  old.remove();
 }
 svg.insertAdjacentHTML('beforeend','<g class="settlement" fill="#dcc99c" stroke="#504633" stroke-width="1">'+[0,1,2,3,4,5].map((n)=>'<path transform="translate('+(475+n*5)+' '+(522+Math.sin(n)*5)+')" d="M-3 0q1-5 5-4l2 4z"/>').join('')+'</g><g class="marsh-birds" fill="none" stroke="#f2ebcd" stroke-width="1.5"><path d="M385 268q4-2 6 2q1-4 5-5m2 10q4-2 6 2q1-4 5-5"/></g>');
+function habitatScale(values,layer){
+ const strength=layer==='reeds'?Math.min(values[2],values[0]*.6+40):values[0];
+ return .15+strength/100*1.14;
+}
+const forecastLayer=document.createElementNS(ns,'g');
+forecastLayer.classList.add('habitat-forecast');
+svg.append(forecastLayer);
+function showHabitatForecast(before,after){
+ forecastLayer.replaceChildren();
+ if(!after)return;
+ for(const layer of ['water','reeds']){
+  const current=habitatScale(before,layer),next=habitatScale(after,layer);
+  if(current===next)continue;
+  for(const patch of svg.querySelectorAll('.patch.'+layer)){
+   const outline=document.createElementNS(ns,'path');
+   outline.setAttribute('d',patch.getAttribute('d'));
+   outline.classList.add(next<current?'retreat':'advance');
+   outline.style.transform='scale('+next+')';
+   forecastLayer.append(outline);
+  }
+ }
+}
 function drawHabitat(values){
+ svg.querySelector('.dry-ground')?.setAttribute('opacity',String((100-values[0])/100));
  [...svg.querySelectorAll('.settlement path')].forEach((house,i)=>house.style.display=i<Math.ceil(values[3]/17)?'':'none');
  svg.querySelector('.marsh-birds').style.display=values[2]>=45?'':'none';
- for(const [layer,index] of [['water',0],['reeds',2]]){
-  const growth=.15+values[index]/100*1.14;
+ for(const layer of ['water','reeds']){
+  const growth=habitatScale(values,layer);
   for(const patch of svg.querySelectorAll('.'+layer))patch.style.transform='scale('+growth+')';
  }
 }
 function syncWorld(open,resources){
  world.hidden=!open;worldCredit.hidden=!open;
  document.body.classList.toggle('world-mode',open);
- if(!open){cancelAnimationFrame(frame);frame=0;pointers.clear();return}
+ if(!open){cancelAnimationFrame(frame);frame=0;pointers.clear();for(const effect of transientEffects)effect.cancel();return}
  updateWorldStatus();
  if(!previousResources||resources.some((n,i)=>n!==previousResources[i])){
   previousResources=[...resources];drawHabitat(resources);
@@ -187,7 +239,7 @@ function syncWorld(open,resources){
 function applyHud(){
  const hud=document.querySelector('#hud');if(!hud)return;
  hud.hidden=hudHidden;
- locator.hidden=hudHidden;
+
  plane.querySelector('.world-markers').hidden=hudHidden||world.classList.contains('fallback');
  worldCredit.querySelector('button').hidden=!hudHidden;
 }
@@ -207,3 +259,56 @@ document.addEventListener('keydown',e=>{
  if(pan&&!e.target.closest('.field-report')){camera.x+=pan[0];camera.y+=pan[1];cameraUpdate();e.preventDefault()}
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;pointers.clear()}else if(!world.hidden)cameraUpdate()});
+
+// Pattern motion stays in geographic space, including while the camera moves.
+let environmentFrame=0,environmentTime=0,environmentLast=0;
+const waterPattern=svg.querySelector('#pool-lines'),reedPattern=svg.querySelector('#reed-hatch');
+function animateEnvironment(now){
+ environmentFrame=0;
+ if(world.hidden||document.hidden||motionOff())return;
+ const dt=Math.min(50,now-(environmentLast||now));environmentLast=now;environmentTime+=dt;
+ const t=environmentTime/1000;
+ waterPattern.setAttribute('patternTransform','translate('+((t*3)%20)+' '+Math.sin(t*.7)*1.4+')');
+ reedPattern.setAttribute('patternTransform','skewX('+Math.sin(t*1.6)*4+')');
+ if(settings.quality!=='low'&&painted.zoom>.4){
+  svg.querySelector('.marsh-birds').setAttribute('transform','translate('+Math.sin(t*.17)*18+' '+Math.cos(t*.23)*7+')');
+ }
+ environmentFrame=requestAnimationFrame(animateEnvironment);
+}
+function resumeEnvironment(){
+ environmentLast=0;
+ if(!environmentFrame&&!world.hidden&&!document.hidden&&!motionOff())environmentFrame=requestAnimationFrame(animateEnvironment);
+}
+new MutationObserver(resumeEnvironment).observe(world,{attributes:true,attributeFilter:['hidden']});
+new MutationObserver(resumeEnvironment).observe(document.body,{attributes:true,attributeFilter:['class']});
+document.addEventListener('visibilitychange',resumeEnvironment);
+world.addEventListener('pointermove',e=>{
+ if(pointers.size||painted.zoom<.4||motionOff())return;
+ const r=plane.getBoundingClientRect(),x=(e.clientX-r.x)/r.width*1000,y=(e.clientY-r.y)/r.height*966;
+ for(const patch of svg.querySelectorAll('.water.patch,.reeds.patch')){
+  const box=patch.getBBox();
+  patch.classList.toggle('water-hover',x>=box.x&&x<=box.x+box.width&&y>=box.y&&y<=box.y+box.height);
+ }
+});
+world.addEventListener('pointerleave',()=>svg.querySelectorAll('.water-hover').forEach(p=>p.classList.remove('water-hover')));
+world.addEventListener('click',e=>{
+ if(e.target.closest('button')||dragged||motionOff()||painted.zoom<.4)return;
+ const r=plane.getBoundingClientRect(),x=(e.clientX-r.x)/r.width*1000,y=(e.clientY-r.y)/r.height*966;
+ const ring=document.createElementNS(ns,'circle');
+ ring.setAttribute('cx',x);ring.setAttribute('cy',y);ring.setAttribute('r',4);
+ ring.setAttribute('fill','none');ring.setAttribute('stroke','#e4e6bd');ring.setAttribute('stroke-width','1');
+ svg.append(ring);
+ playEffect(ring,[{r:'4',opacity:.85},{r:'24',opacity:0}],{duration:850},true);
+});
+
+const bayerOrder=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+const seasonMasks=Array.from({length:16},(_,step)=>{
+ const squares=bayerOrder.map((rank,i)=>rank>=step
+  ?'<rect x="'+i%4+'" y="'+Math.floor(i/4)+'" width="1" height="1"/>':'').join('');
+ return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4" fill="#9d8046" fill-opacity=".32">'+squares+'</svg>')+'")';
+});
+function seasonTransition(){
+ if(motionOff())return;
+ const veil=document.createElement('div');veil.className='season-veil';world.append(veil);
+ playEffect(veil,seasonMasks.map(backgroundImage=>({backgroundImage,opacity:1,easing:'steps(1,end)'})),{duration:540},true);
+}
