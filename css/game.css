@@ -523,9 +523,13 @@ body :is(button,a,summary,input,select):focus-visible{
 .world-pin:hover:not(:disabled),.world-pin:focus-visible:not(:disabled),.world-pin:active:not(:disabled){transform:translate(0,-50%) scale(var(--map-pin-scale,1))}
 .world-pin.pin-west:hover:not(:disabled),.world-pin.pin-west:focus-visible:not(:disabled),.world-pin.pin-west:active:not(:disabled){transform:translate(-100%,-50%) scale(var(--map-pin-scale,1))}
 @media(max-width:600px){
- .world-pin.pin-west,.world-pin.pin-west:hover:not(:disabled),.world-pin.pin-west:focus-visible:not(:disabled),.world-pin.pin-west:active:not(:disabled){flex-direction:row;transform:translate(0,-50%) scale(var(--map-pin-scale,1));transform-origin:left center}
+ .world-pin,.world-pin.pin-west,.world-pin:hover:not(:disabled),.world-pin:focus-visible:not(:disabled),.world-pin:active:not(:disabled),.world-pin.pin-west:hover:not(:disabled),.world-pin.pin-west:focus-visible:not(:disabled),.world-pin.pin-west:active:not(:disabled){transform:translate(0,-50%) scale(var(--map-pin-scale,1));transform-origin:left center}
+ .world-pin,.world-pin.pin-west{flex-direction:row}
  .world-pin.pin-west .pin-point{left:-4.5px;right:auto}
- .world-pin.pin-west>span:last-child{transform:translateY(38px)}
+ .world-pin>span:last-child{position:absolute;left:12px;top:-18px;padding:4px 6px;background:#17251ff0;border-left:1px solid #d6c38e;box-shadow:0 2px 4px #06100d88}
+ .world-pin:nth-child(2)>span:last-child{top:13px}
+ .world-pin:nth-child(3)>span:last-child{top:43px}
+ .world-pin small{display:none}
 }
 
 /* Reading and analysis surfaces */
