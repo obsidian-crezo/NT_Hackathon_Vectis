@@ -131,7 +131,13 @@ function playFinalFilm(){
   transcript.hidden=true;find('.film-title').hidden=false;script.textContent='Transcript';
  }
  pause.onclick=()=>{closeScript();setTime(t,!paused)};
- skip.onclick=()=>{closeScript();setTime(25,true);next.focus()};
+ const finishFilm=()=>{
+  cancelAnimationFrame(frame);tracks.forEach(a=>a.pause());
+  document.removeEventListener('visibilitychange',hide);
+  root.remove();app.inert=world.inert=false;filmActive=false;
+  run.filmSeen=true;save();render();window.scrollTo(0,0);
+ };
+ skip.onclick=finishFilm;
  replay.onclick=()=>{closeScript();setTime(0,false);pause.focus()};
  script.onclick=()=>{
   transcript.hidden=!transcript.hidden;find('.film-title').hidden=!transcript.hidden;
@@ -142,12 +148,7 @@ function playFinalFilm(){
  reduce.onclick=()=>{still=!still;paint()};
  const hide=()=>{if(document.hidden&&t<25)setTime(t,true)};
  document.addEventListener('visibilitychange',hide);
- next.onclick=()=>{
-  cancelAnimationFrame(frame);tracks.forEach(a=>a.pause());
-  document.removeEventListener('visibilitychange',hide);
-  root.remove();app.inert=world.inert=false;filmActive=false;
-  run.filmSeen=true;save();render();window.scrollTo(0,0);
- };
+ next.onclick=finishFilm;
  setTime(0,false);pause.focus({preventScroll:true});
 }
 
