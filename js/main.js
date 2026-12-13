@@ -90,7 +90,7 @@ function office(){
  const waking=intro==='entering'||intro==='awakening';
  const art='<div class="office-stage '+(intro==='entering'?'entering':'')+'"><div class="office-picture">'+(!waking?objects.map(([name,id])=>button(name,id,'office-object object-'+id)).join(''):'')+'</div></div>';
  const copy=intro==='entering'?"I don’t recognise this room.":'A letter. Someone was expecting me.';
- return art+`<div class="office-caption ${waking?'wake':''}"><h2>${officeVisit?'The office':'Field office'}</h2><p class="dialogue-line" ${waking?'data-typing':''}>${waking?copy:'A letter rests on the desk.'}</p>${waking?nav(button('Continue','wake','primary'),button('Skip intro','skip-intro')):nav(...objects.map(([name,id])=>button(name,id)),...(officeVisit?[button('Return to world','return-world','primary')]:[]))}</div>`+(waking?'<div class="eyelids" aria-hidden="true"></div>':'');
+ return art+`<div class="office-caption ${waking?'wake':''}"><h2>${officeVisit?'The office':'Field office'}</h2><p class="dialogue-line" ${waking?'data-typing':''}>${waking?copy:'A letter rests on the desk.'}</p>${waking?nav(button('Continue','wake','primary'),button('Skip intro','skip-intro')):nav(...objects.map(([name,id])=>button(name,id)),...(officeVisit?[button('Return to world','return-world','primary')]:[]))}</div>`+(waking?'<div class="eyelids" aria-hidden="true"></div><div class="cinema-matte" aria-hidden="true"></div>':'');
 }
 function mapTool(action,label,path){
  return '<button data-action="'+action+'" title="'+label+'" aria-label="'+label+'"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="'+path+'" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65"/></svg></button>';
@@ -104,15 +104,53 @@ function regionPanel(){
  const region=worldRegions[activeRegion];
  return `<aside class="region-panel"><details ${''}><summary>Region ${activeRegion+1} · ${region.name}</summary><p>${region.detail}</p><small>Shared campaign indices · approximate regions</small><div class="region-select" aria-label="Regions">${worldRegions.map((zone,i)=>`<button aria-label="Inspect ${zone.name}" aria-pressed="${i===activeRegion}" data-action="inspect${i}">${i+1}</button>`).join('')}</div></details>${nav(button('Journal','journal'),button('Office','visit-office'),button('Archive','archive'))}</aside>`;
 }
+function activateEvidence(root){
+ const pair=root.querySelector('.evidence');
+ if(!pair)return;
+ const controls=document.createElement('div');
+ controls.className='evidence-console';
+ controls.innerHTML='<label>Compare satellite views <input type="range" min="0" max="100" value="50" aria-label="Compare 2002 and 2007 imagery"></label><div class="evidence-years"><span>5 February 2002</span><span>8 February 2007</span></div>';
+ pair.before(controls);
+ const scrub=controls.querySelector('input');
+ pair.classList.add('evidence-scrub');
+ const update=()=>pair.style.setProperty('--split',scrub.value+'%');
+ scrub.addEventListener('input',update);
+ update();
+}
+function activateSeasonReadout(root,season=0){
+ const outcome=root.querySelector('.result-analysis');
+ const chart=root.querySelector('.chart'),table=outcome?.querySelector('details table')??root.querySelector('table');
+ if(!chart||!table)return;
+ const rows=[...table.querySelectorAll('tbody tr')].slice(0,9);
+ if(rows.length<9)return;
+ const control=document.createElement('div');
+ control.className='chart-console';
+ control.innerHTML='<label>Inspect season <input type="range" min="0" max="8" value="0" aria-label="Inspect season"></label><output aria-live="polite"></output>';
+ chart.before(control);
+ const slider=control.querySelector('input'),readout=control.querySelector('output');
+ slider.value=season;
+ const cursor=document.createElementNS('http://www.w3.org/2000/svg','path');
+ cursor.setAttribute('class','chart-cursor');chart.append(cursor);
+ const update=()=>{
+  const step=Number(slider.value),x=outcome?32+step*38:26+step*36;
+  cursor.setAttribute('d','M'+x+' 12V112');
+  const values=[...rows[step].querySelectorAll('td')].map(cell=>cell.textContent);
+  readout.textContent=(step?'Season '+step:'Starting values')+' · '+values.join(' / ');
+ };
+ slider.addEventListener('input',update);
+ update();
+}
 function render(focus=true){
  syncAmbience();
  document.body.classList.toggle('still',settings.motion);
  document.body.classList.toggle('instant-text',settings.text==='instant');
  const isOffice=screen==='campaign'&&(officeVisit||run.phase==='letter');
  const isWorld=screen==='campaign'&&['effect','report'].includes(run.phase)&&!officeVisit;
- document.body.dataset.screen=isOffice?'office':screen==='campaign'?run.phase:screen;
+ const nextScreen=isOffice?'office':screen==='campaign'?run.phase:screen;
+ const changedScene=document.body.dataset.screen!==nextScreen;
+ document.body.dataset.screen=nextScreen;
  syncWorld(isWorld,run?.resources??initial);
- if(screen==='menu')app.innerHTML=`<section class="hero">${scene(true)}<div><h1>The Marshes<br>Remember</h1><p>The headlines ended. The consequences didn’t.</p>${nav(button('New Game','new','primary'),button('Continue','continue'),button('Archive','archive'),button('Past runs','runs'),button('Settings','settings'),button('Credits','credits'))}</div></section>${warning?'<p class="quiet">'+warning+'</p>':''}`;
+ if(screen==='menu')app.innerHTML=`<section class="hero"><div class="title-console"><span class="title-rule" aria-hidden="true"></span><h1>The Marshes<br>Remember</h1><p>The headlines ended.<br>The consequences didn’t.</p>${nav(button('New Game','new','primary'),button('Continue','continue'),button('Archive','archive'),button('Past runs','runs'),button('Settings','settings'),button('Credits','credits'))}</div><div class="title-frame" aria-hidden="true"></div></section>${warning?'<p class="quiet">'+warning+'</p>':''}`;
  clearTimeout(introTimer);
  if(isOffice){
   app.innerHTML=office();
@@ -152,8 +190,14 @@ function render(focus=true){
    if(effect)animateCounters(last.before,last.after);
   }
  }
- if(screen==='lab')renderLab();
+ if(screen==='lab'){renderLab();activateSeasonReadout(app)}
+ if(nextScreen==='reveal')activateEvidence(app);
+ if(nextScreen==='outcome')activateSeasonReadout(app);
  draw();
+ if(changedScene&&!motionOff()&&['office','reveal','lab'].includes(nextScreen)){
+  const accent=document.createElement('div');accent.className='scene-sweep';document.body.append(accent);
+  accent.animate([{opacity:.48,transform:'translateY(-100%)'},{opacity:0,transform:'translateY(100%)'}],{duration:720,easing:'steps(20,end)'}).finished.then(()=>accent.remove(),()=>accent.remove());
+ }
  if(focus){const target=app.querySelector('h2,h1');if(target){target.tabIndex=-1;target.focus({preventScroll:true})}}
 }
 function typeOpeningLine(){
@@ -206,6 +250,7 @@ dialog.addEventListener('close',()=>{
 function modal(title,body){
  if(dialog.open)dialog.close();
  dialog.innerHTML=`<h2 id="panel-title">${title}</h2>${body}<form method="dialog"><button>Close</button></form>`;
+ activateEvidence(dialog);
  dialog.showModal();
 }
 const clues=['Two rivers on a sketch','Evaporation in hot weather','A reed house sketch','Maintenance ledger','Bird habitat notes','Illustrative rainfall chart','Letter on shared rivers','Open recovery plan'];
@@ -284,6 +329,7 @@ function syncFieldMaps(){
  for(const [figure,frame] of fieldMaps)if(!figure.isConnected){cancelAnimationFrame(frame);fieldMaps.delete(figure)}
  for(const figure of document.querySelectorAll('.field-map')){
   if(fieldMaps.has(figure))continue;
+  paintFieldMap(figure,0);
   let last=-Infinity,lastStatic=null;
   const tick=now=>{
    if(!figure.isConnected){fieldMaps.delete(figure);return}
@@ -375,8 +421,12 @@ function renderLab(target=app){
 }
 let labFrom='menu';
 function refreshPlot(){
+ const previousControl=app.querySelector('.chart-console');
+ const season=previousControl?.querySelector('input').value??0;
+ previousControl?.remove();
  const preview=document.createElement('div');renderLab(preview);
  for(const selector of ['.chart','table'])app.querySelector(selector)?.replaceWith(preview.querySelector(selector));
+ activateSeasonReadout(app,season);
 }
 document.addEventListener('input',event=>{
  const e=event.target;
@@ -406,7 +456,7 @@ document.addEventListener('click',event=>{
   const desk=app.querySelector('.object-open-letter').getBoundingClientRect();
   sheet.style.setProperty('--desk-x',desk.left+desk.width/2+'px');
   sheet.style.setProperty('--desk-y',desk.top+desk.height/2+'px');
-  sheet.innerHTML='<div class="desk-envelope" aria-hidden="true"></div><article><h2>On your desk</h2><p>The river communities are waiting for your first decision. Their reports are on the desk. Listen to them before you decide what comes next.</p><p class="signature">— N.</p>'+nav(button('Open the reports','report','primary'),button('Back','fold-letter'))+'</article>';
+  sheet.innerHTML='<div class="desk-envelope" aria-hidden="true"></div><div class="letter-spark" aria-hidden="true"></div><article><div class="paper-emblem" aria-hidden="true"></div><h2>On your desk</h2><p>The river communities are waiting for your first decision. Their reports are on the desk. Listen to them before you decide what comes next.</p><p class="signature">— N.</p>'+nav(button('Open the reports','report','primary'),button('Back','fold-letter'))+'</article>';
   for(const child of app.children)child.inert=true;app.append(sheet);sheet.querySelector('button').focus();sheet.addEventListener('click',()=>sheet.getAnimations({subtree:true}).forEach(a=>a.finish()),{once:true});
  });return;
  case 'fold-letter':for(const child of app.children)child.inert=false;app.querySelector('.desk-letter')?.remove();if(app.querySelector('.office-picture'))app.querySelector('.office-picture').style.transform='';app.querySelector('.object-open-letter')?.focus();return;
@@ -429,7 +479,7 @@ document.addEventListener('click',event=>{
   panel.outerHTML=regionPanel();
   app.querySelector('.region-panel details').open=true;
   app.querySelector('.region-panel [data-action="'+a+'"]').focus({preventScroll:true});
-  syncWorld(true,run.resources);return;}
+  syncWorld(true,run.resources);surveyRegion(activeRegion);return;}
 
  case 'settings':modal('Settings',`<label><input data-setting="motion" type="checkbox" ${settings.motion?'checked':''}> Reduce motion</label><label><input data-setting="sound" type="checkbox" ${settings.sound?'checked':''}> Sound effects</label><label>Map effects <select data-setting="quality"><option value="high" ${settings.quality==="high"?"selected":""}>Full</option><option value="low" ${settings.quality==="low"?"selected":""}>Low</option></select></label><label>Effects volume <input data-setting="volume" type="range" min="0" max="100" value="${settings.volume}"></label><label>Dialogue speed <select data-setting="text"><option value="standard" ${settings.text==="standard"?"selected":""}>Standard</option><option value="instant" ${settings.text==="instant"?"selected":""}>Instant</option></select></label>${button("Reset camera","reset-camera")}`);return;
  case 'letter':modal('Fictional letter',letter);return;
