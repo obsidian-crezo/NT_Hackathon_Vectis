@@ -45,7 +45,7 @@ const assert = require('node:assert/strict'),
       await click('open-letter');
       await click('report');
       if (width === 1440) {
-        await page.waitForFunction(() => speakerScene?.audio.currentTime > 0.5);
+        await page.waitForFunction(() => speakerScene?.audio?.currentTime > 0.5);
         assert(
           await page.evaluate(() => {
             const n = document.querySelector('.speaking-now').textContent.length;

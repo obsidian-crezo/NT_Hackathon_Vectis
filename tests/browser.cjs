@@ -97,9 +97,10 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
         await click('report');
         await heading('The first report');
         await page.waitForFunction(() => window.__speakerPlayDeltas.length > 0);
+        const delay = await page.evaluate(() => window.__speakerPlayDeltas[0]);
         assert(
-          (await page.evaluate(() => window.__speakerPlayDeltas[0])) < 150,
-          'Character voice starts without an opening pause',
+          delay >= 990 && delay < 1500,
+          'Character voice starts after a one-second pause',
         );
         await page.locator('.speaker-card').waitFor({ state: 'detached', timeout: 15000 });
         await page.evaluate(() => (window.baselinePlane = document.querySelector('#world-plane')));

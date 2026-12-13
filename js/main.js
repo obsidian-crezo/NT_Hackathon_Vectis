@@ -105,10 +105,11 @@ function stopSpeaker() {
   if (!speakerScene) return;
   const { card, audio, target } = speakerScene;
   speakerScene.write?.(speakerScene.report);
+  clearTimeout(speakerScene.startTimer);
   speakerScene = null;
   clearTimeout(speechEndPause);
   window.removeEventListener('resize', card.placeSpeaker);
-  audio.pause();
+  audio?.pause();
   syncMusic();
   card.remove();
   target.style.opacity = '';
@@ -171,8 +172,7 @@ function reportVoice(turn, volume) {
 function introduce(turn) {
   const target = app.querySelector('.report-brief .portrait');
   if (!target || !settings.voices || !settings.sound || !settings.volume || document.hidden) return;
-  const audio = reportVoice(turn, Math.pow(settings.volume / 100, 0.19));
-  const playback = audio.play?.();
+  let audio, started;
   const card = document.createElement('button');
   card.className = 'speaker-card';
   card.title = 'Skip speech';
@@ -217,7 +217,7 @@ function introduce(turn) {
       typed.textContent = '“' + line;
       report.replaceChildren(typed, tail);
     };
-    scene.write(turn.report.slice(0, 3));
+    scene.write('');
   }
   card.placeSpeaker = () => {
     const box = scene.target.getBoundingClientRect();
@@ -238,9 +238,10 @@ function introduce(turn) {
     }
     caption.style.opacity = '0';
     scene.write?.(scene.report);
+    clearTimeout(scene.startTimer);
     scene.returning = true;
     clearTimeout(speechEndPause);
-    audio.pause();
+    audio?.pause();
     ctx.drawImage(art, 0, 0);
     if (motionOff() || !scene.target.offsetWidth) return stopSpeaker();
     const start = face.getBoundingClientRect(),
@@ -292,11 +293,6 @@ function introduce(turn) {
     crossfade();
   };
   card.onclick = () => finish(true);
-  audio.onended = () => {
-    if (scene.line && scene.line.length < scene.report.length && typing) scene.write(scene.report);
-    finish(false);
-  };
-  audio.onerror = () => finish(true);
   if (!motionOff()) {
     card.animate(
       [{ transform: 'translateY(5px) scale(.99)' }, { transform: 'none' }],
@@ -309,7 +305,6 @@ function introduce(turn) {
         turn.speaker
       ] || 1;
   let opening = 0;
-  const started = performance.now();
   const duration = frames.length / 30;
   function speakFrame() {
     if (scene !== speakerScene || scene.returning) return;
@@ -389,11 +384,22 @@ function introduce(turn) {
       ctx.restore();
     }
   }
-  speakFrame();
-  syncMusic();
-  playback?.catch(() => {
-    if (scene === speakerScene) stopSpeaker();
-  });
+  scene.startTimer = setTimeout(() => {
+    if (speakerScene !== scene || scene.returning) return;
+    audio = scene.audio = reportVoice(turn, Math.pow(settings.volume / 100, 0.19));
+    audio.onended = () => {
+      if (scene !== speakerScene || scene.returning) return;
+      scene.write?.(scene.report);
+      finish(false);
+    };
+    audio.onerror = () => finish(true);
+    started = performance.now();
+    audio.play?.().catch(() => {
+      if (scene === speakerScene) stopSpeaker();
+    });
+    speakFrame();
+    syncMusic();
+  }, 1000);
 }
 // A slow air bed with sparse, distant reed bird calls.
 let windBus, birdTimer;
@@ -440,7 +446,7 @@ function syncMusic() {
   if (!audioContext) return;
   const audible =
     !filmActive && settings.music && settings.sound && settings.volume > 0 && !document.hidden;
-  const speaking = speakerScene && !speakerScene.audio.paused;
+  const speaking = speakerScene?.audio && !speakerScene.audio.paused;
   if (audible && !windBus) startWind();
   windBus?.gain.setTargetAtTime(
     audible ? (settings.volume / 100) * (speaking ? 0.085 : 0.26) : 0,
