@@ -80,7 +80,23 @@ function icon(id){return '<svg class="pixel-icon" viewBox="0 0 5 5" aria-hidden=
 const nav=(...buttons)=>`<div class="nav">${buttons.join('')}</div>`;
 const sign=n=>n>0?'+'+n:String(n);
 const describe=(a,b)=>b.map((n,i)=>names[i]+' '+sign(n-a[i])).join(' · ');
-const stats=(values)=>values.map((n,i)=>`<div class="readout"><small>${icon(names[i])}${names[i]}</small><span data-resource="${i}">${n}</span>/100</div>`).join('');
+const resourcePaths=[
+ 'M12 3C9 8 6 11 6 15a6 6 0 0 0 12 0c0-4-3-7-6-12Z',
+ 'M4 7h16v11H4zM7 11h10m-10 4h5',
+ 'M5 19c1-8 6-13 14-14 0 8-6 14-14 14Zm0 0 9-9',
+ 'M12 20 4 12a4 4 0 0 1 8-3 4 4 0 0 1 8 3Z'
+];
+function resourceGlyph(i){
+ return '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="'+resourcePaths[i]+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+}
+const stats=values=>values.map((n,i)=>`<div class="readout resource-chip" title="${names[i]} · illustrative index out of 100"><span class="resource-icon resource-${i}">${resourceGlyph(i)}</span><small>${names[i]}</small><span class="resource-value" data-resource="${i}">${n}</span><span class="resource-meter resource-${i}" style="--level:${n}%"></span></div>`).join('');
+function choiceMetrics(before,after){
+ return '<span class="choice-metrics">'+after.map((n,i)=>{
+  const delta=n-before[i];
+  return `<span class="choice-metric resource-${i}" data-direction="${Math.sign(delta)}" title="${names[i]} ${sign(delta)}"><span class="sr-only">${names[i]} </span>${resourceGlyph(i)}<b>${sign(delta)}</b></span>`;
+ }).join('')+'</span>';
+}
+
 const scene=(hero=false)=>`<canvas class="land" width="320" height="180" role="img" aria-label="Illustrated wetland with ${(run?.resources[0]??62)<35?'low water':(run?.resources[0]??62)<65?'patches of open water':'broad open water'}"></canvas>`;
 const letter='<p>The river communities are waiting for your first decision.</p><p>Their reports are on the desk. Listen to them before you decide what comes next.</p><p class="signature">— N.</p>';
 const evidence='<div class="evidence">'+[2002,2007].map(year=>'<figure><img src="assets/marshes-'+year+'.jpg" alt="NASA satellite view of the Mesopotamian Marshes in '+year+'" width="880" loading="lazy"><figcaption>'+(year===2002?'5 February 2002':'8 February 2007')+' · NASA Earth Observatory</figcaption></figure>').join('')+'</div><p class="evidence-credit">Images by Robert Simmon and Jesse Allen. Data from NASA Goddard LAADS.</p>';
@@ -102,7 +118,7 @@ function officeObservation(title,copy){
 }
 function regionPanel(){
  const region=worldRegions[activeRegion];
- return `<aside class="region-panel"><details ${''}><summary>Region ${activeRegion+1} · ${region.name}</summary><p>${region.detail}</p><small>Shared campaign indices · approximate regions</small><div class="region-select" aria-label="Regions">${worldRegions.map((zone,i)=>`<button aria-label="Inspect ${zone.name}" aria-pressed="${i===activeRegion}" data-action="inspect${i}">${i+1}</button>`).join('')}</div></details>${nav(button('Journal','journal'),button('Office','visit-office'),button('Archive','archive'))}</aside>`;
+ return `<aside class="region-panel"><details ${''}><summary>Region ${activeRegion+1} · ${region.name}</summary><p>${region.detail}</p><small>Illustrated region · indices cover the campaign</small><div class="region-select" aria-label="Regions">${worldRegions.map((zone,i)=>`<button aria-label="Inspect ${zone.name}" aria-pressed="${i===activeRegion}" data-action="inspect${i}">${i+1}</button>`).join('')}</div></details>${nav(button('Journal','journal'),button('Office','visit-office'),button('Archive','archive'))}</aside>`;
 }
 const continuingEvidence=`<section class="crisis-record">
  <h3>The story is not over</h3>
@@ -147,7 +163,7 @@ function render(focus=true){
  const changedScene=document.body.dataset.screen!==nextScreen;
  document.body.dataset.screen=nextScreen;
  syncWorld(isWorld,run?.resources??initial);
- if(screen==='menu')app.innerHTML=`<section class="hero"><div class="title-console"><span class="title-rule" aria-hidden="true"></span><h1>The Marshes<br>Remember</h1><p>The headlines ended.<br>The consequences didn’t.</p>${nav(button('New Game','new','primary'),button('Continue','continue'),button('Archive','archive'),button('Past runs','runs'),button('Settings','settings'),button('Credits','credits'))}</div><a class="classroom-entry" href="classroom.html">Classroom mode</a><div class="title-frame" aria-hidden="true"></div></section>${warning?'<p class="quiet">'+warning+'</p>':''}`;
+ if(screen==='menu')app.innerHTML=`<section class="hero"><div class="title-console"><span class="title-rule" aria-hidden="true"></span><h1>The Marshes<br>Remember</h1><p>The water returned. What comes next?</p>${nav(button('New Game','new','primary'),button('Continue','continue'),button('Archive','archive'),button('Past runs','runs'),button('Settings','settings'),button('Credits','credits'))}</div><a class="classroom-entry" href="classroom.html">Classroom mode</a><div class="title-frame" aria-hidden="true"></div></section>${warning?'<p class="quiet">'+warning+'</p>':''}`;
  clearTimeout(introTimer);
  if(isOffice){
   app.innerHTML=office();
@@ -164,7 +180,7 @@ function render(focus=true){
  }
  else if(screen==='campaign'){
   const effect=run.phase==='effect', index=run.history.length-(effect?1:0), turn=campaign[index], last=run.history.at(-1);
-  const base=`<header class="strip"><strong>${turn?'Year '+turn.year+' / '+turn.season+' · '+(index+1)+'/8':'Campaign complete'}</strong>${stats(run.resources)}${nav(button('Settings','settings'),button('Menu','menu'))}</header>`;
+  const base=`<header class="strip"><div class="season-block"><strong>${turn?'Year '+turn.year+' / '+turn.season+' · '+(index+1)+'/8':'Campaign complete'}</strong><span class="season-ticks" aria-hidden="true">${Array.from({length:8},(_,step)=>'<i class="'+(step<=index?'filled':'')+'"></i>').join('')}</span></div>${stats(run.resources)}${nav(button('Settings','settings'),button('Menu','menu'))}</header>`;
   if(run.phase==='reveal')app.innerHTML=base+`<article class="paper shell documentary">
    <header><span class="eyebrow">Historical record</span><h2>The place behind the story</h2></header>
    <nav aria-label="Evidence chapters" class="nav documentary-nav">
@@ -189,9 +205,25 @@ function render(focus=true){
    app.innerHTML=`<article class="paper shell results"><span class="eyebrow">Campaign complete</span><h2>${title}</h2><p>${closing}</p>${resultsLedger(run.history,run.rules??1)}<p><strong>Overdue repairs:</strong> ${run.rules===3?backlog(run.history):'Not tracked in this save'}. <a href="classroom.html#post">Take the optional learning check</a></p><details><summary>Decision timeline</summary><ol>${run.history.map((h,i)=>`<li>${campaign[i].season} · ${campaign[i].choices[h.choice].label} <small>(${describe(h.before,h.after)})</small></li>`).join('')}</ol></details>${nav(button('Explore history','archive'),button('Restoration laboratory','lab','primary'),button('Replay','replay'),button('Main menu','menu'))}</article>`;
   }else{
    const draft=turn.choices[selected], forecast=draft&&project(run.resources,turn,draft,run.history,run.rules??1);
-   const choices=turn.choices.map((c,i)=>{const next=project(run.resources,turn,c,run.history,run.rules??1);return `<button data-action="choice${i}" aria-pressed="${selected===i}" ${next?'':'disabled'}>${c.id}. ${c.label}<small>${next?describe(run.resources,next):'Unavailable · needs '+(-(run.rules>=2?balance[index][i][1]:c.delta[1]))+' budget'}${run.rules===3?(i===2?' · Defers 1 repair into later seasons':i===worksChoice[index]?' · Can clear 1 overdue repair':' · Immediate community support'):''}</small></button>`}).join('');
-   let content=run.phase==='letter'?`<span class="eyebrow" style="color:#66513c">Office correspondence</span><h2>On your desk</h2>${letter}${button('Read the first report','report','primary')}`
-   :`<span class="eyebrow" style="color:#66513c">Report ${index+1} of 8</span><h2>${turn.title}</h2><div class="report"><canvas class="portrait" width="24" height="24" aria-hidden="true"></canvas><div><strong>${turn.speaker}</strong> · ${roles[turn.speaker]}<p class="dialogue-line">“${turn.report}”</p>${run.rules>=2&&delayed(turn,run.history).text?'<p class="memory">'+delayed(turn,run.history).text+'</p>':''}</div></div>${effect?`<div class="effect" role="status"><strong>${turn.choices[last.choice].result}</strong><p>${describe(last.before,last.after)}</p></div>${button(index===7?'Open the historical record':'Next season','next','primary')}`:`<div class="choices">${choices}</div><p id="forecast" aria-live="polite">${run.rules===3?'Overdue repairs: '+backlog(run.history)+' (−1 water and habitat each this season) · ':''}${forecast?describe(run.resources,forecast)+'<span class="forecast-map-key">Dashed lines mark the forecast shoreline and reeds.</span>':'Choose an action to preview it on the map.'}</p><button class="primary" data-action="confirm" ${forecast?'':'disabled'}>Confirm decision</button>`}`;
+   const choices=turn.choices.map((choice,i)=>{
+    const next=project(run.resources,turn,choice,run.history,run.rules??1);
+    const kind=i===2?'Deferred maintenance':i===worksChoice[index]?'Restoration work':'Community support';
+    return `<button class="order-tile" data-action="choice${i}" aria-pressed="${selected===i}" ${next?'':'disabled'}>
+     <span class="order-kind"><kbd>${i+1}</kbd>${kind}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="${selected===i?'M3 12l6 6L21 5':i===2?'M5 3h14M5 21h14M7 3v5l10 8v5M17 3v5L7 16v5':i===worksChoice[index]?'M3 18q4-4 9 0t9 0M5 14V5h14v9M9 14V8h6v6M2 5h20':'M2 12l10-8 10 8M5 10v10h14V10M10 20v-6h4v6'}"/></svg></span><strong>${choice.label}</strong>
+     ${next?choiceMetrics(run.resources,next):'<span class="order-unavailable">Insufficient budget</span>'}
+    </button>`;
+   }).join('');
+   const memory=run.rules>=2?delayed(turn,run.history).text:'';
+   const content=`<section class="report-brief">
+    <span class="eyebrow">Report ${index+1} of 8</span><h2>${turn.title}</h2>
+    <div class="report"><canvas class="portrait" width="96" height="96" aria-hidden="true"></canvas><div><strong>${turn.speaker}</strong> <small>${roles[turn.speaker]}</small><p class="dialogue-line">“${turn.report}”</p></div></div>
+   </section><section class="report-orders">
+    ${effect?`<div class="effect" role="status"><strong>${turn.choices[last.choice].result}</strong>${choiceMetrics(last.before,last.after)}</div>`:`<div class="choices">${choices}</div>`}
+    <div class="order-footer">
+     <p id="forecast" aria-live="polite">${memory?memory+' ':''}${run.rules===3?'Overdue repairs: '+backlog(run.history)+' · −1 water and −1 habitat per repair each season. ':''}${effect?'':forecast?'Includes seasonal effects. Dashed lines show habitat changes.':'Select an order to see its forecast.'}</p>
+     ${effect?button(index===7?'Open the historical record':'Next season','next','primary'):`<button class="primary" data-action="confirm" ${forecast?'':'disabled'}>Confirm decision</button>`}
+    </div>
+   </section>`;
    showHabitatForecast(run.resources,effect?null:forecast);
    app.innerHTML=`<div id="hud">${base}${regionPanel()}<div class="camera-tools">${nav(mapTool('zoom-out','Zoom out','M5 12h14'),mapTool('zoom-in','Zoom in','M5 12h14M12 5v14'),mapTool('atlas','Fit country','M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5'),mapTool('reset-camera','Focus wetlands','M3 15q3-3 6 0t6 0t6 0M7 12l-2-6m4 6 2-8m5 8 2-5'),mapTool('layers','Toggle habitat layers','M2 9l10-5 10 5-10 5zM3 13l9 5 9-5M3 17l9 5 9-5'),mapTool('hide-hud','Hide interface','M2 12q10-14 20 0-10 14-20 0zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'))}</div><article class="paper field-report"><button class="report-tab" data-action="fold-report" aria-expanded="true">${forecast&&!effect?'View map forecast':'Season report'}</button>${content}${warning?'<p>'+warning+'</p>':''}</article></div>`;
    app.querySelector('[data-action="zoom-out"]').setAttribute('aria-label','Zoom out');
@@ -237,8 +269,11 @@ function typeOpeningLine(){
 function animateCounters(before,after){
  if(settings.motion||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const counters=[...app.querySelectorAll('[data-resource]')], start=performance.now();
- function tick(now){const t=Math.min(1,(now-start)/320);if(!counters[0]?.isConnected)return;
- counters.forEach((el,i)=>el.textContent=Math.round(before[i]+t*(after[i]-before[i])));
+ function tick(now){const t=Math.min(1,(now-start)/620);if(!counters[0]?.isConnected)return;
+ counters.forEach((el,i)=>{
+  const n=Math.round(before[i]+t*(after[i]-before[i]));
+  el.textContent=n;el.nextElementSibling?.style.setProperty('--level',n+'%');
+ });
  if(t<1)requestAnimationFrame(tick);}
  requestAnimationFrame(tick);
 }
@@ -261,14 +296,43 @@ dialog.addEventListener('close',()=>{
  if(picture)picture.style.transform='';
 });
 
-function modal(title,body){
+function modal(title,body,appearance=''){
  if(dialog.open)dialog.close();
- dialog.innerHTML=`<h2 id="panel-title">${title}</h2>${body}<form method="dialog"><button>Close</button></form>`;
+ dialog.className=appearance;
+ dialog.innerHTML=`<h2 id="panel-title">${title}</h2>${body}<form class="panel-dismiss" method="dialog"><button>${appearance==='casefile-board'?'Return to campaign':'Close'}</button></form>`;
 
  dialog.showModal();
 }
 const clues=['Two rivers on a sketch','Evaporation in hot weather','A reed house sketch','Maintenance ledger','Bird habitat notes','Illustrative rainfall chart','Letter on shared rivers','Open recovery plan'];
 const notes=['Two channels converge downstream. The sketch has no scale.','Noor notes that heat can increase the amount of water lost to the air.','A fictional drawing shows reeds woven into a curved shelter.','Omar lists sluices that need checking before winter.','Noor notes that habitat recovery depends on water quality as well as water supply.','The bars are invented seasonal illustrations.','Several fictional settlements propose a joint monitoring schedule.','The next administrator will inherit the decisions recorded here.'];
+const fileCategories=['Geography','Livelihoods','Water'];
+const fileCategory=[0,2,1,2,1,2,0,1];
+function fileSketch(category){
+ const marks=[
+  '<path d="M8 19q25 6 41 37t60 18q20-9 43 6M13 45q28 2 42 17t54 12"/><path d="M29 26l10 2m33 28 11 4m35 12 12 2" stroke-dasharray="2 3"/>',
+  '<path d="M27 77h105M35 77Q73 3 114 77M47 77Q73 18 102 77M59 77V58h24v19M23 85h110"/><path d="M45 62h61M53 49h43M64 35h20"/>',
+  '<path d="M28 74h106M35 73V24m0 37h17m-17-13h12m-12-13h17M43 59q18-9 32 0t30 0 26 0M43 69q18-9 32 0t30 0 26 0"/>'
+ ][category];
+ return `<svg class="file-sketch" viewBox="0 0 160 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path stroke-width=".6" opacity=".55" d="M8 8h144v84H8zM13 12v76m134-76v76M18 84h20m-10-3v6"/><path d="M132 30V14l-4 8 4-2 4 2z"/>${marks}</g></svg>`;
+}
+function investigationBoard(openFile=null){
+ const current=Math.min(7,Math.max(0,run.history.length-(run.phase==='effect'?1:0)));
+ const available=[...new Set([...run.clues,current])].sort((a,b)=>a-b);
+ const index=fileCategories.map((category,i)=>{
+  const files=available.filter(n=>fileCategory[n]===i);
+  return `<section><h3>${category}</h3>${files.map(n=>`<button data-action="clue${n}" aria-pressed="${openFile===n}" class="casefile-tab"><span class="file-number">${String(n+1).padStart(2,'0')}</span><span>${clues[n]}</span>${run.clues.includes(n)?'':'<span class="file-new" aria-label="Unread"></span>'}</button>`).join('')||'<small>No files yet</small>'}</section>`;
+ }).join('');
+ const sheet=openFile===null
+  ?'<span class="file-stamp">Field index</span><h3>Open a file</h3><p>Read a field note from your current season or revisit one you have filed.</p>'
+  :`<span class="file-stamp">Field note / ${String(openFile+1).padStart(2,'0')}</span><h3 tabindex="-1">${clues[openFile]}</h3><p>${notes[openFile]}</p><small>Fictional campaign record</small>${fileSketch(fileCategory[openFile])}`;
+ const bonus=run.clues.length>=3?'<details><summary>Letter from N.</summary><p>Keep a record of the choices you could not afford. The next person will need to understand those too.</p></details>':'';
+ const history=run.history.length?`<details><summary>Orders on record · ${run.history.length}</summary><ol>${run.history.map((entry,i)=>'<li>'+campaign[i].choices[entry.choice].label+'</li>').join('')}</ol></details>`:'';
+ const content=`<div class="casefile-layout"><nav class="casefile-index" aria-label="File index">${index}</nav><article class="casefile-sheet">${sheet}<footer>${bonus}${history}</footer></article></div>`;
+ if(dialog.open&&dialog.classList.contains('casefile-board')){
+  dialog.querySelector('.casefile-layout').outerHTML=content;
+  dialog.querySelector('.casefile-sheet h3')?.focus({preventScroll:true});
+ }else modal('Investigation board',content,'casefile-board');
+}
 const fieldRegions=[
  {name:'Hawizeh',x:217,y:37,note:'Explore the eastern marshes along the Iraq–Iran border.'},
  {name:'Central',x:110,y:70,note:'Explore the reed beds between the Tigris and Euphrates.'},
@@ -406,9 +470,22 @@ function portrait(speaker,effect){
  oval(49,101,40,31,coat);g.fillStyle=skin;g.fillRect(39,60,19,23);
  if(i===1){oval(48,45,29,39,'#66574a');oval(48,42,21,29,skin)}
  else {oval(48,43,22,30,skin);oval(48,23,24,16,i===3?'#66634f':'#403a30')}
- oval(27,44,4,8,skin);oval(69,44,4,8,skin);
+ const plane=(colour,...pts)=>{g.fillStyle=colour;g.beginPath();for(let k=0;k<pts.length;k+=2)g.lineTo(pts[k],pts[k+1]);g.closePath();g.fill()};
+ if(i!==1){oval(27,44,4,8,skin);oval(69,44,4,8,skin);
+  plane(i===3?'#746e58':'#403a30',25,28,30,19,66,19,70,44,62,31,51,29,34,33,28,44);
+  plane('#edc79055',28,23,39,12,55,11,43,15);
+ }else{
+  plane('#8f6752',18,80,22,34,32,20,27,46,36,66,64,85,47,95);
+  plane('#c8966d',22,66,27,55,42,74,70,82,43,80);
+ }
+ plane('#502d2266',59,32,68,38,65,57,55,69,47,70,57,60,54,51,63,47);
+ plane('#ffd79b66',31,46,43,46,39,51,33,52);
+ plane('#ffdfab88',48,40,45,52,49,51);
+ plane('#23342f99',15,94,32,73,44,92,59,77,77,94);
+ if(i!==1){plane('#dfd5b0',30,74,38,70,47,86,36,81);plane('#b5ae94',48,86,58,70,65,74,58,81)}
+ if(i===3)plane('#514c3f',33,58,46,54,58,56,64,61,49,58);
  g.strokeStyle='#4b3d30';g.lineWidth=2;
- for(const x of [34,55]){g.beginPath();g.moveTo(x,38);g.quadraticCurveTo(x+5,35,x+10,38);g.stroke();oval(x+5,42,2,2,'#302d26')}
+ for(const x of [34,55]){g.beginPath();g.moveTo(x,38);g.quadraticCurveTo(x+5,35,x+10,38);g.stroke();oval(x+5,42,5,1.8,'#e0c197');oval(x+5,42,2,2,'#302d26');oval(x+4,41,.65,.65,'#fff6ce')}
  g.strokeStyle='#8c644b';g.beginPath();g.moveTo(49,42);g.lineTo(46,53);g.lineTo(51,54);g.stroke();
  if(i===0){oval(48,62,17,10,'#625344');oval(48,57,12,5,skin)}
  g.strokeStyle='#694934';g.beginPath();g.moveTo(41,61);g.quadraticCurveTo(48,effect?65:62,55,61);g.stroke();
@@ -476,10 +553,20 @@ document.addEventListener('click',event=>{
   const desk=app.querySelector('.object-open-letter').getBoundingClientRect();
   sheet.style.setProperty('--desk-x',desk.left+desk.width/2+'px');
   sheet.style.setProperty('--desk-y',desk.top+desk.height/2+'px');
-  sheet.innerHTML='<div class="desk-envelope" aria-hidden="true"></div><div class="letter-spark" aria-hidden="true"></div><article><div class="paper-emblem" aria-hidden="true"></div><h2>On your desk</h2><p>The river communities are waiting for your first decision. Their reports are on the desk. Listen to them before you decide what comes next.</p><p class="signature">— N.</p>'+nav(button('Open the reports','report','primary'),button('Back','fold-letter'))+'</article>';
+  sheet.innerHTML='<div class="desk-envelope" aria-hidden="true"><span class="envelope-flap"></span></div><div class="letter-spark" aria-hidden="true"></div><article><div class="paper-emblem" aria-hidden="true"></div><h2>On your desk</h2><p>The river communities are waiting for your first decision. Their reports are on the desk. Listen to them before you decide what comes next.</p><p class="signature">— N.</p>'+nav(button('Open the reports','report','primary'),button('Back','fold-letter'))+'</article>';
   for(const child of app.children)child.inert=true;app.append(sheet);sheet.querySelector('button').focus();sheet.addEventListener('click',()=>sheet.getAnimations({subtree:true}).forEach(a=>a.finish()),{once:true});
  });return;
- case 'fold-letter':for(const child of app.children)child.inert=false;app.querySelector('.desk-letter')?.remove();if(app.querySelector('.office-picture'))app.querySelector('.office-picture').style.transform='';app.querySelector('.object-open-letter')?.focus();return;
+ case 'fold-letter':{
+  const sheet=app.querySelector('.desk-letter');
+  if(!sheet||sheet.inert)return;
+  const picture=app.querySelector('.office-picture');
+  if(picture)picture.style.transform='';
+  const finish=()=>{sheet.remove();for(const child of app.children)child.inert=false;app.querySelector('.object-open-letter')?.focus()};
+  if(motionOff()){finish();return;}
+  sheet.inert=true;
+  const close=sheet.animate([{opacity:1},{opacity:0,transform:'translateY(10px)'}],{duration:210,easing:'ease-in'});
+  close.finished.then(finish,finish);return;
+ }
  case 'office-map':focusOffice('office-map',()=>officeObservation('The window','Beyond the glass, the river is already moving.'));return;
  case 'office-journal':focusOffice('office-journal',()=>officeObservation('Desk journal','N. left the journal for the next administrator.'));return;
  case 'credits':modal('Credits','<p>The campaign and characters are fictional. The game uses historical satellite imagery with illustrative environmental overlays.</p><p><a href="assets/CREDITS.md">Art and image credits</a> · <a href="SOURCES.md">Historical sources</a> · <a href="docs/METHODOLOGY.md">Model notes</a></p>');return;
@@ -501,7 +588,12 @@ document.addEventListener('click',event=>{
   app.querySelector('.region-panel [data-action="'+a+'"]').focus({preventScroll:true});
   syncWorld(true,run.resources);surveyRegion(activeRegion);return;}
 
- case 'settings':modal('Settings',`<label><input data-setting="motion" type="checkbox" ${settings.motion?'checked':''}> Reduce motion</label><label><input data-setting="sound" type="checkbox" ${settings.sound?'checked':''}> Sound effects</label><label>Map effects <select data-setting="quality"><option value="high" ${settings.quality==="high"?"selected":""}>Full</option><option value="low" ${settings.quality==="low"?"selected":""}>Low</option></select></label><label>Effects volume <input data-setting="volume" type="range" min="0" max="100" value="${settings.volume}"></label><label>Dialogue speed <select data-setting="text"><option value="standard" ${settings.text==="standard"?"selected":""}>Standard</option><option value="instant" ${settings.text==="instant"?"selected":""}>Instant</option></select></label>${button("Reset camera","reset-camera")}`);return;
+ case 'settings':modal('Settings',`<div class="preferences">
+  <fieldset><legend>Audio</legend><label><input data-setting="sound" type="checkbox" ${settings.sound?'checked':''}> Sound effects</label><label>Effects volume <input data-setting="volume" type="range" min="0" max="100" value="${settings.volume}"></label></fieldset>
+  <fieldset><legend>Motion</legend><label><input data-setting="motion" type="checkbox" ${settings.motion?'checked':''}> Reduce motion</label><label>Map effects <select data-setting="quality"><option value="high" ${settings.quality==="high"?"selected":""}>Full</option><option value="low" ${settings.quality==="low"?"selected":""}>Low</option></select></label></fieldset>
+  <fieldset><legend>Text</legend><label>Dialogue speed <select data-setting="text"><option value="standard" ${settings.text==="standard"?"selected":""}>Standard</option><option value="instant" ${settings.text==="instant"?"selected":""}>Instant</option></select></label></fieldset>
+  <fieldset><legend>Controls</legend><p>Drag to pan. Scroll or pinch to zoom. Press / to toggle the HUD and 1–3 to select an order.</p>${button('Reset camera','reset-camera')}</fieldset>
+ </div>`);return;
  case 'letter':modal('Fictional letter',letter);return;
  case 'map':modal('Wetland map',map(false));return;
  case 'region0':case 'region1':case 'region2':modal('Schematic region',['River channels and seasonal reed beds.','Open water beside settlements.','Shallow pools and reed habitat.'][+a.at(-1)]+'<p>Indices describe the whole fictional region.</p>'+stats(run.resources)+button('Back to map','map'));return;
@@ -512,9 +604,7 @@ document.addEventListener('click',event=>{
   const list=read('runs',[]);
   const valid=Array.isArray(list)?list.filter(h=>Array.isArray(h)&&h.length===8&&h.every(e=>e&&Number.isInteger(e.choice)&&e.choice>=0&&e.choice<3&&bounded(e.after))):[];
   modal('Past campaigns',valid.map((h,i)=>'<details><summary>Campaign '+(i+1)+' · '+h.at(-1).after.map((n,j)=>names[j]+' '+n).join(' / ')+'</summary><ol>'+h.map((e,j)=>'<li>'+campaign[j].choices[e.choice].label+'</li>').join('')+'</ol></details>').join('')||'<p>Finish a campaign to add it here.</p>');return;}
- case 'journal':{
-  const i=Math.min(7,Math.max(0,run.history.length-(run.phase==='effect'?1:0)));
-  modal('Investigation board',`<p>Optional fictional records</p><p>${button('Inspect '+clues[i],'clue'+i)}</p>${['Geography','Livelihoods','Water'].map((topic,j)=>`<section class="board-note"><h3>${topic}</h3><p>${run.clues.filter(n=>[0,2,1,2,1,2,0,1][n]===j).map(n=>button(clues[n],'clue'+n)).join(' ')||'No discoveries yet.'}</p></section>`).join('')}${run.clues.length>=3?'<details><summary>Bonus letter from N.</summary><p>Keep a record of the choices you could not afford. The next person will need to understand those too.</p></details>':''}<ol>${run.history.map((h,i)=>'<li>'+campaign[i].choices[h.choice].label+'</li>').join('')}</ol>`);return;}
+ case 'journal':if(run)investigationBoard();return;
  case 'report':if(dialog.open)dialog.close();if(run.phase==='letter'){run.phase='report';intro='';officeVisit=false;mapEntry=true;resetCamera();if(!motionOff())painted.tilt=0;save()}break;
  case 'confirm':{
   if(run.phase!=='report'||selected<0)return;
@@ -547,10 +637,18 @@ document.addEventListener('click',event=>{
   const sets=[{rows:scenario(inputs,coefficients,labInitial),inputs,coefficients},...(compare?[compare]:[])];
   const csv='scenario,step,water_index,biodiversity_index,wellbeing_index,inflow_index,evaporation_index,demand_index,restoration_index,water_inflow_coefficient,water_evaporation_coefficient,water_demand_coefficient,habitat_water_coefficient,habitat_restoration_coefficient,wellbeing_water_coefficient,wellbeing_restoration_coefficient\n'+sets.flatMap((s,j)=>s.rows.map((row,i)=>[j?'pinned':'current',i,...row,...s.inputs,...s.coefficients.slice(0,5),.10,s.coefficients[5]].join(','))).join('\n');
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const link=document.createElement('a');link.href=url;link.download='restoration-scenarios.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
- default:if(/^clue[0-7]$/.test(a)){const n=+a.at(-1);if(!run.clues.includes(n)){run.clues.push(n);save()}modal(clues[n],'<p>Fictional record. '+notes[n]+'</p>'+button('Back to journal','journal'));return}return;
+ default:if(/^clue[0-7]$/.test(a)){const n=+a.at(-1);if(!run.clues.includes(n)){run.clues.push(n);save()}investigationBoard(n);return}return;
  }
  const open=advanced();render();if(open&&advanced()===false&&document.querySelector('#advanced'))document.querySelector('#advanced').open=true;
 });
 render(false);
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){clearTimeout(officeFocusTimer);const picture=app.querySelector('.office-picture');if(picture&&!dialog.open)picture.style.transform='';app.querySelector('.desk-letter [data-action=fold-letter]')?.click();app.querySelector('[data-action=close-observation]')?.click()}});
+
+document.addEventListener('keydown',event=>{
+ if(event.repeat||event.altKey||event.ctrlKey||event.metaKey||dialog.open||world.hidden||hudHidden||run?.phase!=='report'||event.target.closest('input,select,textarea,[contenteditable]'))return;
+ if(/^[123]$/.test(event.key)){const choice=app.querySelector('[data-action="choice'+(Number(event.key)-1)+'"]');if(choice&&!choice.disabled){event.preventDefault();choice.click()}}
+ if(event.key==='Enter'&&event.target.closest('.order-tile')?.getAttribute('aria-pressed')==='true'){
+  event.preventDefault();app.querySelector('[data-action="confirm"]')?.click();
+ }
+});

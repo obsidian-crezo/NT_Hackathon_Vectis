@@ -155,7 +155,10 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
           });console.log('Desktop animation frame sample: '+fps.toFixed(1)+' fps');
         }
         await click('visit-office');await click('return-world');
-        await click('journal');await click('clue0');await close();await click('archive');await close();
+        await click('journal');await click('clue0');await capture('board');
+        assert.equal(await page.locator('.casefile-board [data-action=clue0]').getAttribute('aria-pressed'),'true');
+        assert(await page.evaluate(()=>load(0).clues.includes(0)));
+        await close();await click('archive');await close();
         for (let i=0;i<8;i++) {
           const pathChoice=width===1440?[0,0,1,0,0,1,2,2][i]:width===1920?[1,1,0,1,1,0,2,2][i]:2;
           await click(await action('choice'+pathChoice).isEnabled()?'choice'+pathChoice:'choice2');

@@ -35,6 +35,12 @@ function paintTiles(c){
    if(sx>innerWidth+256||sy>innerHeight+256||sx+(256*unit)*scale< -256||sy+(256*unit)*scale< -256||tiles.has(key))continue;
    const tile=new Image();tile.alt='';tile.draggable=false;
    tile.style.cssText='position:absolute;left:'+x+'px;top:'+y+'px;width:'+(Math.min(256,width-col*256)*unit+.05)+'px;height:'+(Math.min(256,height-row*256)*unit+.05)+'px;z-index:'+level;
+   if(level>0){
+    const horizontal='linear-gradient(90deg,transparent 0%,black '+(col===0?'8%':'0%')+',black '+(col===Math.ceil(width/256)-1?'92%':'100%')+',transparent 100%)';
+    const vertical='linear-gradient(180deg,transparent 0%,black '+(row===0?'8%':'0%')+',black '+(row===Math.ceil(height/256)-1?'92%':'100%')+',transparent 100%)';
+    tile.style.maskImage=horizontal+','+vertical;
+    tile.style.maskComposite='intersect';
+   }
    tile.onload=()=>{if(!motionOff()&&!world.hidden)playEffect(tile,[{opacity:0},{opacity:1}],{duration:180})};
    tile.src='assets/tiles/'+key+'.webp';terrain.append(tile);tiles.set(key,tile);
   }
@@ -45,7 +51,7 @@ document.body.prepend(world);
 const worldCredit=document.createElement('div');
 worldCredit.id='world-credit';
 worldCredit.hidden=true;
-worldCredit.innerHTML='<span id="raster-credit"></span><button data-action="restore-hud" hidden>Restore interface</button>';
+worldCredit.innerHTML='<span id="raster-credit"></span><span class="habitat-legend"> · <i></i> Water <i></i> Reeds</span><button data-action="restore-hud" hidden>Restore interface</button>';
 document.body.append(worldCredit);
 let camera={x:0,y:0,zoom:1,tilt:15};
 let painted={...camera}, frame=0, activeRegion=0, hudHidden=false, hudFocus=null;
@@ -176,6 +182,7 @@ function commitFeedback(before,after){
  });
 }
 function updateWorldStatus(){
+ worldCredit.querySelector('.habitat-legend').hidden=rawImagery;
  document.querySelector('#raster-credit').textContent='NASA MODIS · August 2004'+(rawImagery?'':' · illustrative habitat');
 }
 // Each patch grows around its own centre, keeping disconnected marshes in place.
@@ -196,9 +203,10 @@ function shoreline(outline){
  const n=outline.match(/-?\d+(?:\.\d+)?/g).map(Number),pts=[];
  for(let i=0;i<n.length;i+=2){
   const x=n[i],y=n[i+1],dx=n[(i+2)%n.length]-x,dy=n[(i+3)%n.length]-y;
-  const steps=Math.ceil(Math.hypot(dx,dy)/6);
+  const length=Math.hypot(dx,dy),steps=Math.ceil(length/2);
   for(let k=0;k<steps;k++){
-   const f=k/steps,offset=Math.sin(x*.71+y*.33+k*2.4)*.04;
+   const f=k/steps,u=x+dx*f,v=y+dy*f;
+     const offset=(3.6*Math.sin(u*.13+v*.11+2*Math.cos(v*.08-u*.05))+2.3*Math.cos(v*.41-u*.33+Math.sin(u*.21))+1.6*Math.sin(u*2.13+v*1.4))/length;
    pts.push([x+dx*f-dy*offset,y+dy*f+dx*offset]);
   }
  }
@@ -214,6 +222,18 @@ for(const layer of ['water','reeds']){
   const patch=document.createElementNS(ns,'path');
   patch.setAttribute('class',layer+' patch');
   patch.setAttribute('d',shoreline(outline));
+   // A stationary, porous margin lets the underlying raster show between pools.
+   // Build once per patch. Only the fine surface pattern moves with the wind.
+   const id='bank-'+svg.querySelectorAll('.patch').length;
+   const mask=document.createElementNS(ns,'mask');
+   mask.id=id;
+   const bank=patch.cloneNode();bank.removeAttribute('class');bank.setAttribute('fill','white');
+   mask.append(bank);
+   for(const [width,alpha] of [[12,.24],[6,.4],[3,.65]]){
+    const rim=bank.cloneNode();rim.setAttribute('fill','none');rim.setAttribute('stroke','black');
+    rim.setAttribute('stroke-width',width);rim.setAttribute('opacity',alpha);mask.append(rim);
+   }
+   svg.querySelector('defs').append(mask);patch.setAttribute('mask','url(#'+id+')');
   svg.insertBefore(patch,old);
  }
  old.remove();
@@ -291,12 +311,41 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnim
 // Pattern motion stays in geographic space, including while the camera moves.
 let environmentFrame=0,environmentTime=0,environmentLast=0;
 const waterPattern=svg.querySelector('#pool-lines'),reedPattern=svg.querySelector('#reed-hatch');
+function texturePatch(pattern,width,height,count,reed){
+ pattern.setAttribute('width',width);pattern.setAttribute('height',height);
+ const ground=pattern.querySelector('rect');
+ ground.setAttribute('width',width);ground.setAttribute('height',height);
+ ground.setAttribute('fill',reed?'#46572a':'#185458');
+ pattern.querySelector('path').remove();
+ let seed=reed?7109:3023;
+ for(let j=0;j<115;j++){
+  const tuft=document.createElementNS(ns,'ellipse');
+  const x=(j*43.51)%width,y=(j*j*17.29)%height;
+  for(const [key,value] of Object.entries({cx:x,cy:y,rx:2+j%11,ry:reed?2+j%6:1+j%3,opacity:.18,fill:j%3?(reed?'#b9bc62':'#68bbb3'):'#102b24'}))tuft.setAttribute(key,value);
+  pattern.append(tuft);
+ }
+ const random=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296};
+ for(let i=0;i<count;i++){
+  const x=Math.floor(random()*width),y=Math.floor(random()*height);
+  const mark=document.createElementNS(ns,'path');
+  const size=Math.floor(random()*7)+2;
+  mark.setAttribute('d',reed?`M${x} ${y}q1 -3 ${size/2} -${size}m-2 ${size} 5 -2`:`M${x} ${y}q${size} -2 ${size*2} 0`);
+  mark.setAttribute('fill','none');
+  mark.setAttribute('stroke',reed?'#c4ce97':'#adced0');
+  mark.setAttribute('stroke-opacity',String(.12+random()*.41));
+  mark.setAttribute('stroke-width','.8');
+  pattern.append(mark);
+ }
+}
+texturePatch(waterPattern,112,80,44,false);
+texturePatch(reedPattern,128,96,105,true);
+
 function animateEnvironment(now){
  environmentFrame=0;
  if(world.hidden||document.hidden||motionOff())return;
  const dt=Math.min(50,now-(environmentLast||now));environmentLast=now;environmentTime+=dt;
  const t=environmentTime/1000;
- waterPattern.setAttribute('patternTransform','translate('+((t*3)%20)+' '+Math.sin(t*.7)*1.4+')');
+ waterPattern.setAttribute('patternTransform','translate('+((t*3)%112)+' '+Math.sin(t*.7)*1.4+')');
  reedPattern.setAttribute('patternTransform','skewX('+Math.sin(t*1.6)*4+')');
  if(settings.quality!=='low'&&painted.zoom>.4){
   svg.querySelector('.marsh-birds').setAttribute('transform','translate('+Math.sin(t*.17)*18+' '+Math.cos(t*.23)*7+')');
