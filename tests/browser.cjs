@@ -81,6 +81,12 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
             },
             true,
           );
+          const start = AudioBufferSourceNode.prototype.start;
+          AudioBufferSourceNode.prototype.start = function (...args) {
+            if (this.buffer?.duration > 1 && !this.loop)
+              window.__speakerPlayDeltas.push(performance.now() - window.__speechRequestAt);
+            return start.apply(this, args);
+          };
           const play = HTMLMediaElement.prototype.play;
           HTMLMediaElement.prototype.play = function (...args) {
             if (this.src.includes('/assets/voices/'))

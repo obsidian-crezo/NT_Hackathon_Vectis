@@ -115,18 +115,64 @@ function stopSpeaker() {
 }
 const queuedVoices = new Map();
 function preloadVoice(turn) {
-  if (!turn || !settings.voices || !settings.sound || !settings.volume || queuedVoices.has(turn.id)) return;
-  const clip = new Audio('assets/voices/' + turn.id + '.wav');
-  clip.preload = 'auto';
-  queuedVoices.set(turn.id, clip);
+  if (!turn || !settings.voices || !settings.sound || !settings.volume || queuedVoices.has(turn.id))
+    return;
+  const url = 'assets/voices/' + turn.id + '.wav';
+  const entry = { url };
+  queuedVoices.set(turn.id, entry);
+  if (!audioContext || location.protocol === 'file:') {
+    entry.clip = new Audio(url);
+    return;
+  }
+  fetch(url)
+    .then((response) => response.arrayBuffer())
+    .then((bytes) => audioContext.decodeAudioData(bytes))
+    .then((buffer) => (entry.buffer = buffer))
+    .catch(() => (entry.clip = new Audio(url)));
+}
+
+// Use the running game audio clock for both playback and mouth movement.
+function reportVoice(turn, volume) {
+  preloadVoice(turn);
+  const entry = queuedVoices.get(turn.id);
+  if (!entry.buffer || audioContext.state !== 'running') {
+    const clip = entry.clip || new Audio(entry.url);
+    entry.clip = null;
+    clip.volume = volume;
+    return clip;
+  }
+  const source = audioContext.createBufferSource();
+  source.buffer = entry.buffer;
+  const gain = audioContext.createGain();
+  gain.gain.value = volume;
+  source.connect(gain).connect(audioContext.destination);
+  const start = audioContext.currentTime;
+  const voice = {
+    duration: entry.buffer.duration,
+    paused: false,
+    ended: false,
+    get currentTime() {
+      return Math.min(this.duration, audioContext.currentTime - start);
+    },
+    pause() {
+      if (!this.paused) source.stop();
+      this.paused = true;
+    },
+  };
+  source.onended = () => {
+    gain.disconnect();
+    if (voice.paused) return;
+    voice.ended = voice.paused = true;
+    voice.onended?.();
+  };
+  source.start();
+  return voice;
 }
 function introduce(turn) {
   const target = app.querySelector('.report-brief .portrait');
   if (!target || !settings.voices || !settings.sound || !settings.volume || document.hidden) return;
-  preloadVoice(turn);
-  const audio = queuedVoices.get(turn.id);
-  queuedVoices.delete(turn.id);
-  audio.volume = Math.pow(settings.volume / 100, 0.19);
+  const audio = reportVoice(turn, Math.pow(settings.volume / 100, 0.19));
+  const playback = audio.play?.();
   const card = document.createElement('button');
   card.className = 'speaker-card';
   card.title = 'Skip speech';
@@ -355,12 +401,10 @@ function introduce(turn) {
     }
   }
   speakFrame();
-  audio
-    .play()
-    .then(syncMusic)
-    .catch(() => {
-      if (scene === speakerScene) stopSpeaker();
-    });
+  syncMusic();
+  playback?.catch(() => {
+    if (scene === speakerScene) stopSpeaker();
+  });
 }
 // A slow air bed with sparse, distant reed bird calls.
 let windBus, birdTimer;
@@ -752,6 +796,10 @@ function render(focus = true) {
   clearTimeout(introTimer);
   if (isOffice) {
     preloadVoice(campaign[run.history.length]);
+    if (changedScene) {
+      campaign.forEach(preloadVoice);
+      Object.values(visitors).forEach(preloadVoice);
+    }
     app.innerHTML = office();
     typeOpeningLine();
     if (intro && !motionOff()) {
