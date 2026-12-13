@@ -52,14 +52,11 @@ function paintTiles(c){
   }
  }
 }
-plane.querySelector('.world-markers').innerHTML=worldRegions.map((r,i)=>'<button class="world-pin'+(i===1?' pin-west':'')+'" data-action="inspect'+i+'" style="left:'+r.x/10+'%;top:'+r.y/9.66+'%" aria-label="Inspect '+r.name+' · '+r.label+'"><span class="pin-point" aria-hidden="true"></span><span>'+r.label+'<small>MARSHES</small></span></button>').join('');
+plane.querySelector('.world-markers').innerHTML=worldRegions.map((r,i)=>'<button class="world-pin'+(i===1?' pin-west':'')+'" data-action="inspect'+i+'" style="left:'+r.x/10+'%;top:'+r.y/9.66+'%" aria-label="Inspect '+r.name+' · '+r.label+'"><span class="pin-point" aria-hidden="true"></span><span>'+r.label+'</span></button>').join('');
 const surveyOverlay=document.createElementNS('http://www.w3.org/2000/svg','g');
-surveyOverlay.setAttribute('class','region-boundaries region-active-0');surveyOverlay.setAttribute('aria-hidden','true');
-surveyOverlay.innerHTML='<path d="M328 160L363 142 414 151 458 184 477 223 457 282 430 328 390 365 365 331 355 281Z"/><path d="M197 337L236 313 285 321 321 352 328 402 304 454 267 478 219 451 192 411Z"/><path d="M428 463L475 451 522 475 547 518 536 569 501 599 451 580 423 540Z"/><g><text x="401" y="238">HAWIZEH</text><text x="252" y="401">CENTRAL</text><text x="481" y="527">HAMMAR</text></g>';
-plane.querySelector('.wet-overlay').append(surveyOverlay);
-
-surveyOverlay.setAttribute('class','region-boundaries');surveyOverlay.setAttribute('aria-hidden','true');
-surveyOverlay.innerHTML='<path d="M328 160L363 142 414 151 458 184 477 223 457 282 430 328 390 365 365 331 355 281Z"/><path d="M197 337L236 313 285 321 321 352 328 402 304 454 267 478 219 451 192 411Z"/><path d="M428 463L475 451 522 475 547 518 536 569 501 599 451 580 423 540Z"/><g><text x="401" y="238">HAWIZEH</text><text x="252" y="401">CENTRAL</text><text x="481" y="527">HAMMAR</text></g>';
+surveyOverlay.setAttribute('class','region-boundaries');
+surveyOverlay.setAttribute('aria-hidden','true');
+surveyOverlay.innerHTML='<path d="M328 160L363 142 414 151 458 184 477 223 457 282 430 328 390 365 365 331 355 281Z"/><path d="M197 337L236 313 285 321 321 352 328 402 304 454 267 478 219 451 192 411Z"/><path d="M428 463L475 451 522 475 547 518 536 569 501 599 451 580 423 540Z"/>';
 plane.querySelector('.wet-overlay').append(surveyOverlay);
 // Labels stay at native screen resolution throughout camera movement.
 const markers=plane.querySelector('.world-markers');
@@ -214,11 +211,19 @@ function commitFeedback(before,after){
 }
 function updateWorldStatus(){
  worldCredit.querySelector('.habitat-legend').hidden=rawImagery;
- document.querySelector('#raster-credit').textContent='NASA MODIS · August 2004'+(rawImagery?'':' · illustrative habitat');
+ document.querySelector('#raster-credit').textContent='NASA MODIS · August 2004'+(rawImagery?'':' · illustrative water and habitat');
 }
 // Each patch grows around its own centre, keeping disconnected marshes in place.
 const svg=plane.querySelector('.wet-overlay');
 const ns=svg.namespaceURI;
+// Reuse the existing illustrative flow traces. The satellite layer is unchanged.
+const current=svg.querySelector('.ripples');
+for(const layer of ['channel-bank','channel-body','channel-light']){
+ const trace=current.cloneNode();
+ trace.setAttribute('class',layer);
+ trace.removeAttribute('stroke-dasharray');
+ svg.insertBefore(trace,current);
+}
 const particlePool=[];
 function getParticles(count){
  for(const dot of particlePool)for(const animation of dot.getAnimations())animation.cancel();

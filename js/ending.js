@@ -230,8 +230,8 @@ function campaignDesk(state){
  <p>${['Hassan · “The boat made it home. Tomorrow we take the same route again.”','Mariam · “Keep the names on that list. Some families are still waiting.”','Omar · “Leave the map here. The next crew needs to know where we stopped.”'][['A foundation for recovery','A fragile recovery','Unfinished work'].indexOf(title)]}</p>
  <h3>${gold('The headlines ended.')} ${gold('The consequences didn’t.')}</h3>
  <p>Unreliable flows threaten the wetlands. Fishers and buffalo herders still face water shortages. <a href="${historyLinks[2]}">UN Iraq</a> · <a href="${historyLinks[3]}">UNESCO</a></p>
- <p>We made this game to keep overlooked environmental and humanitarian challenges in view. Who keeps a channel open when families also need drinking water today?</p>
- <div class="nav"><a href="classroom.html">Classroom guide</a><a href="classroom.html#post">Learning check</a>${button('Share this lesson','share-lesson')}${button('Explore history','archive')}${button('Restoration laboratory','lab','primary')}${button('Replay','replay')}${button('Main menu','menu')}</div><p class="share-status" role="status"></p></section>`;
+ <p>For the families who depend on these waters, recovery is still a daily decision. We made this game for After the Headlines to bring those decisions back into view.</p>
+ <div class="nav"><a href="classroom.html">Classroom guide</a><a href="classroom.html#post">Learning check</a>${button('Share this lesson','share-lesson')}${button('Explore history','archive')}${button('Restoration laboratory','lab','primary')}${button('Replay','replay')}${button('Main menu','menu')}</div><p class="share-status" role="status"></p><details><summary>Film transcript</summary>${filmCues.map(([, ...lines])=>'<p>'+lines.join(' ')+'</p>').join('')}</details></section>`;
  app.innerHTML=`<div class="command"><div class="landscape" aria-hidden="true"><img src="assets/marshes-2007.jpg" alt=""><i></i></div>
  <header><strong>◆ The Marshes Remember</strong><small>Campaign complete</small>${button('Replay film','watch-film')}${button('Settings','settings')}${button('Menu','menu')}</header>
  <nav aria-label="Ending chapters">${labels(chapters.map((n,j)=>gold('0'+(j+1)+'   '+n)),'chapter',chapter)}</nav>
@@ -261,7 +261,7 @@ function campaignDesk(state){
    const works=history.filter((h,j)=>h.choice===worksChoice[j]).length,wait=history.filter(h=>h.choice===2).length;
    const count=n=>n===1?'once':n+' times';
    const readings=[
-    `Across eight seasons you funded restoration work ${count(works)}. Water changed by ${sign(metrics[0].change)} and habitat by ${sign(metrics[2].change)}. Your brief was to sustain the marshes. The state deliberately diverted water away.`,
+    `Across eight seasons you funded restoration work ${count(works)}. Water changed by ${sign(metrics[0].change)} and habitat by ${sign(metrics[2].change)}. Your orders managed water for a living wetland. Saddam Hussein’s government deliberately diverted water away, destroying habitat and displacing households.`,
     `You chose community support ${count(8-works-wait)}. Wellbeing changed by ${sign(metrics[3].change)}. This index cannot capture what it meant for Marsh Arab families to lose homes and fishing grounds.`,
     `You deferred work ${count(wait)} and finished with ${metrics[1].value} budget points. ${rules===3?'Repairs still due: '+backlog(history)+'.':''} Local people reopened waterways after 2003. Reflooding alone could not guarantee lasting recovery.`];
    content=lead+'<p>'+turn.choices[history[i].choice].result+'</p>'+table+'<p>'+readings[lens]+'</p><small>Seasons do not correspond to historical years.</small>';
@@ -272,7 +272,7 @@ function campaignDesk(state){
  function selectDate(n){
   date=n;
   const [year,fact,source]=archiveEvents[n];
-  q('.archive-view').innerHTML=`<p><b>${year}</b> · ${fact} <a href="${historyLinks[source]}">${['USGS','NASA','UN Iraq'][source]}</a> ${n===1?'<a href="https://www.hrw.org/legacy/backgrounder/mena/marsharabs1.htm">Human Rights Watch</a>':''}</p>${frame([0,1,1,2,2,2][n])}<small>Reference imagery · campaign map uses August 2004 NASA GIBS</small>`;
+  q('.archive-view').innerHTML=`<h3>${year}</h3><p>${fact} <a href="${historyLinks[source]}">${['USGS','NASA','UN Iraq'][source]}</a> ${n===1?'<a href="https://www.hrw.org/legacy/backgrounder/mena/marsharabs1.htm">Human Rights Watch</a>':''}</p>${frame([0,1,1,2,2,2][n])}<small>Reference imagery · campaign map uses August 2004 NASA GIBS</small>`;
   root.querySelectorAll('[data-date]').forEach((el,j)=>el.setAttribute('aria-pressed',j===n));
  }
  function show(j,focus=false){
@@ -298,7 +298,7 @@ function campaignDesk(state){
    q('.scrub input').oninput=e=>selectSeason(+e.target.value-1);
    const plot=q('.plot');
    plot.onpointerdown=plot.onpointermove=e=>{
-    if(e.pointerType!=='mouse'&&!e.buttons)return;
+    if(e.type==='pointermove'&&e.pointerType!=='mouse'&&!e.buttons)return;
     const r=plot.getBoundingClientRect();
     const n=Math.max(0,Math.min(7,Math.round((e.clientX-r.left)*8/r.width)-1));
     if(n!==i)selectSeason(n);
@@ -314,7 +314,7 @@ function campaignDesk(state){
    const words=el.textContent,live=document.createElement('span');
    live.className='sr-only';live.textContent=words;el.replaceChildren(live);
    for(const part of words.split(/ +/)){
-    const canvas=engravedLine(part);canvas.style.width=canvas.width/27+'em';el.append(canvas);
+    const canvas=engravedLine(part);canvas.style.width=(canvas.width-2)/27+'em';el.append(canvas);
    }
   }));
  }

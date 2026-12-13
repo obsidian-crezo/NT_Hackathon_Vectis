@@ -18,10 +18,10 @@ body:has(.last-film){overflow:hidden}
 .film-title small,.parallel-grid small,.epilogue strong{color:#f1cb89;font:600 clamp(13px,1.25vw,20px) var(--display);text-transform:uppercase;letter-spacing:.16em}
 .film-title small::before,.film-title small::after{content:'';display:inline-block;width:8vw;height:1px;vertical-align:middle;background:linear-gradient(90deg,transparent,#b99b60);margin:0 1em}
 .film-title small::after{transform:rotate(180deg)}
-.film-title h2{font:600 clamp(24px,3.4vw,52px)/1.24 Record,sans-serif;margin:2vh auto;max-width:22em;color:#fff2d6;text-shadow:0 3px 12px #080d0a}
+.film-title h2{font:600 clamp(24px,3.4vw,52px)/1.24 Record,sans-serif;margin:2vh auto;max-width:22em;color:#fff2d6;text-shadow:0 2px #080d0a}
 .film-title h2.engraved{max-width:none}
 .film-title span{display:block;text-wrap:balance}
-.engraved canvas{display:block;max-width:100%;height:auto;width:auto;max-height:10vh;margin:auto;image-rendering:pixelated;filter:drop-shadow(0 4px 4px #101710);height:min(72px,10vh);width:auto;max-width:100%;object-fit:contain}
+.engraved canvas{display:block;max-width:100%;height:auto;width:auto;max-height:10vh;margin:auto;image-rendering:pixelated;filter:drop-shadow(0 2px #101710);height:min(72px,10vh);width:auto;max-width:100%;object-fit:contain}
 .engraved span+span canvas{height:min(56px,8vh);margin-top:1vh}
 .last-film footer{position:absolute;bottom:5vh;left:6%;width:88%}
 .film-track{height:1px;margin:12px 0;background:#b99b6070}
@@ -73,13 +73,13 @@ body:is([data-screen=reveal],[data-screen=outcome]) #app{max-width:none;padding:
 .command a{color:#ffdb97;padding:0 4px}
 .command p a{display:inline}
 .command :focus-visible{outline:3px solid #ffdf96;outline-offset:2px}
-.workspace{width:min(92%,1560px);margin:auto;padding:12px 0}
-.workspace h2,.workspace h3{color:#ffe8b6;font-size:clamp(48px,4vw,64px);line-height:1.05;margin:6px 0;text-shadow:0 2px 5px #000}
+.workspace{width:min(92%,1420px);margin:auto;padding:12px 0}
+.workspace h2,.workspace h3{color:#ffe8b6;font-size:clamp(39px,3.4vw,57px);line-height:1.05;margin:6px 0;text-shadow:0 1px #000}
 .workspace h3{font-size:clamp(27px,2.25vw,40px)}
 .cut-type{display:inline-flex;flex-wrap:wrap;align-items:center;column-gap:.07em;max-width:100%}.command>nav .cut-type{justify-content:center}
-.cut-type canvas{max-width:100%;height:auto;image-rendering:pixelated;display:inline-block;vertical-align:middle;filter:drop-shadow(0 2px 2px #000)}
+.cut-type canvas{max-width:100%;height:auto;image-rendering:pixelated;display:inline-block;vertical-align:middle;filter:drop-shadow(0 1px #000)}
 .workspace p{margin:8px 0;max-width:64ch}
-.horizon{padding:1vh 0 1.5vh;text-shadow:1px 2px 4px #000}
+.horizon{padding:1vh 0 1.5vh;text-shadow:0 1px #000}
 .horizon small,.farewell small{text-transform:uppercase;letter-spacing:.22em}
 .totals{display:grid;grid-template-columns:repeat(4,1fr);background:#111e18ed;border-block:3px double var(--edge)}
 .totals section{border-left:1px solid var(--edge);padding:10px 1.6vw;font-size:15px;color:#d2c9ae;font-variant-numeric:tabular-nums}
@@ -87,7 +87,7 @@ body:is([data-screen=reveal],[data-screen=outcome]) #app{max-width:none;padding:
 .totals strong{font-size:clamp(36px,3vw,48px);color:#fff2d5;margin-right:10px;line-height:1.15}
 .totals b{color:var(--ink);font-size:20px}
 .deck{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2vw;margin:16px 0}
-.legacy .deck{grid-template-columns:1.65fr 1fr}
+.legacy .deck{grid-template-columns:1.85fr 1fr}
 .deck>*,.compare-plates[open],.workspace>details[open]{min-width:0;background:linear-gradient(115deg,#101d18fa,#17221cee);padding:clamp(14px,1.45vw,24px);border:1px solid var(--edge);box-shadow:inset 0 0 0 4px #10181288,0 10px 30px #0004;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
 .deck aside{background:linear-gradient(120deg,#332f20fa,#16231cfa);border-top:2px solid #b99b60}
 .deck aside .selected{border-top:1px solid var(--edge);padding:14px 0;margin-top:15px}
@@ -115,7 +115,7 @@ body:is([data-screen=reveal],[data-screen=outcome]) #app{max-width:none;padding:
 .command figure img{width:100%;height:clamp(220px,33vh,440px);object-fit:contain;background:#0e1511}
 .plates{cursor:ew-resize;user-select:none;touch-action:pan-y;display:grid;grid-template-columns:var(--split,50%) 1fr}
 .plates figure{min-width:0;padding:4px;border-right:2px solid var(--gold)}
-.farewell{max-width:1000px;text-shadow:0 2px 5px #000;padding:3vh 0}
+.farewell{max-width:1000px;text-shadow:0 1px #000;padding:3vh 0}
 .farewell h2{margin:3vh 0}
 .farewell h3{margin-top:5vh}
 .farewell .nav{margin-top:3vh}
@@ -148,13 +148,35 @@ body:is([data-screen=reveal],[data-screen=outcome]) #app{max-width:none;padding:
 }
 @media(prefers-reduced-motion:no-preference){
 body:not(.still) .landscape img{animation:survey 25s ease-in-out infinite alternate}
-body:not(.still) .landscape i{animation:drift 16s linear infinite alternate}
+body:not(.still) .landscape i{animation:drift 26s ease-in-out infinite alternate}
 body:not(.still) .workspace>*{animation:surface .45s ease-out both}
 @keyframes survey{from{transform:scale(1.02)}to{transform:scale(1.09) translate(-1%,1%)}}
-@keyframes drift{to{transform:translate(30px,-35px)}}
+@keyframes drift{to{transform:translate(16px,-22px)}}
 @keyframes surface{from{opacity:.1;translate:0 7px}to{opacity:1;translate:0}}
 }
 .frames img{position:absolute;inset:0}
 .last-film .frames img[hidden]{display:none}
 .last-film .film-controls button{min-height:44px}
 @media(max-width:500px){.film-title{top:32%}.last-film .film-controls button{padding:3px 5px}}
+
+.command{font-weight:400}
+.command :is(p,table,label,button,summary,small){font-family:Record,Georgia,serif}
+.command>nav button{min-height:44px}
+.command .deck{align-items:start}
+.command .legacy .deck{align-items:stretch}
+.command[data-page="2"] .deck{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+.command[data-page="2"] .archive-view h3{font:600 23px/1.15 Record,Georgia,serif}
+.command .archive-view figure{margin:8px 0}
+.command .selected h3{font-weight:600}
+.command .workspace button[data-go]{border-left:3px solid #b99b60}
+.command .farewell .nav{gap:6px}
+@media(max-width:960px){
+ .command[data-page="2"] .deck{grid-template-columns:1fr}
+ .command .workspace h2{font-size:32px}
+ .command .totals strong{font-size:36px}
+}
+@media(max-width:600px){
+ .command .workspace h2{font-size:29px}
+ .command .farewell h2{font-size:26px}
+ .command .farewell h3{font-size:21px}
+}
