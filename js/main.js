@@ -84,7 +84,7 @@ const stats=(values)=>values.map((n,i)=>`<div class="readout"><small>${icon(name
 const scene=(hero=false)=>`<canvas class="land" width="320" height="180" role="img" aria-label="Illustrated wetland with ${(run?.resources[0]??62)<35?'low water':(run?.resources[0]??62)<65?'patches of open water':'broad open water'}"></canvas>`;
 const letter='<p>The river communities are waiting for your first decision.</p><p>Their reports are on the desk. Listen to them before you decide what comes next.</p><p class="signature">— N.</p>';
 const evidence='<div class="evidence">'+[2002,2007].map(year=>'<figure><img src="assets/marshes-'+year+'.jpg" alt="NASA satellite view of the Mesopotamian Marshes in '+year+'" width="880" loading="lazy"><figcaption>'+(year===2002?'5 February 2002':'8 February 2007')+' · NASA Earth Observatory</figcaption></figure>').join('')+'</div><p class="evidence-credit">Images by Robert Simmon and Jesse Allen. Data from NASA Goddard LAADS.</p>';
-const historical=`<p>This landscape was inspired by the Mesopotamian Marshes of southern Iraq.</p><p><strong>1990s.</strong> Saddam Hussein’s government deliberately drained large areas of the marshes as part of repression of their inhabitants. The drainage displaced communities and devastated wetland habitats. <a href="https://science.nasa.gov/earth/earth-observatory/reclaiming-mesopotamias-marshes-38409/">NASA Earth Observatory</a></p><p><strong>After 2003.</strong> Reflooding led to a partial recovery. <a href="https://eros.usgs.gov/earthshots/mesopotamian-marshes-iraq">USGS Landsat record</a></p><p><strong>Continuing recovery.</strong> Water scarcity still puts fishing, herding and other livelihoods under pressure. <a href="https://iraq.un.org/en/308406-mesopotamian-marshes-world-heritage-brink">United Nations in Iraq</a></p><p>Your choices and characters were fictional. The work of recovery continues.</p>`;
+const historical=`<p>This landscape was inspired by the Mesopotamian Marshes of southern Iraq.</p><p><strong>1990s.</strong> Saddam Hussein’s government deliberately drained large areas of the marshes as part of repression of their inhabitants. The drainage displaced communities and devastated wetland habitats. <a href="https://science.nasa.gov/earth/earth-observatory/reclaiming-mesopotamias-marshes-38409/">NASA Earth Observatory · H1</a></p><p><strong>After 2003.</strong> Reflooding led to a partial recovery. <a href="https://eros.usgs.gov/earthshots/mesopotamian-marshes-iraq">USGS Landsat record · H2</a></p><p><strong>Continuing recovery.</strong> Water scarcity still puts fishing, herding and other livelihoods under pressure. <a href="https://iraq.un.org/en/308406-mesopotamian-marshes-world-heritage-brink">United Nations in Iraq</a></p><p>Your choices and characters were fictional. The work of recovery continues.</p>`;
 function office(){
  const objects=[['Chair','chair'],['Letter','open-letter'],['Window','office-map'],['Journal','office-journal']];
  const waking=intro==='entering'||intro==='awakening';
@@ -104,18 +104,15 @@ function regionPanel(){
  const region=worldRegions[activeRegion];
  return `<aside class="region-panel"><details ${''}><summary>Region ${activeRegion+1} · ${region.name}</summary><p>${region.detail}</p><small>Shared campaign indices · approximate regions</small><div class="region-select" aria-label="Regions">${worldRegions.map((zone,i)=>`<button aria-label="Inspect ${zone.name}" aria-pressed="${i===activeRegion}" data-action="inspect${i}">${i+1}</button>`).join('')}</div></details>${nav(button('Journal','journal'),button('Office','visit-office'),button('Archive','archive'))}</aside>`;
 }
-function activateEvidence(root){
- const pair=root.querySelector('.evidence');
- if(!pair)return;
- const controls=document.createElement('div');
- controls.className='evidence-console';
- controls.innerHTML='<label>Compare satellite views <input type="range" min="0" max="100" value="50" aria-label="Compare 2002 and 2007 imagery"></label><div class="evidence-years"><span>5 February 2002</span><span>8 February 2007</span></div>';
- pair.before(controls);
- const scrub=controls.querySelector('input');
- pair.classList.add('evidence-scrub');
- const update=()=>pair.style.setProperty('--split',scrub.value+'%');
- scrub.addEventListener('input',update);
- update();
+const continuingEvidence=`<section class="crisis-record">
+ <h3>The story is not over</h3>
+ <p><strong>Fishing and herding remain under pressure.</strong> The UN Resident Coordinator describes families losing livelihoods and herders changing how they keep livestock as water becomes scarce. <a href="https://iraq.un.org/en/308406-mesopotamian-marshes-world-heritage-brink">UN Iraq · 15 January 2026 · C1</a></p>
+ <p><strong>Water flows remain a conservation concern.</strong> The World Heritage Committee warned that water scarcity and fluctuations in flows could threaten the Iraqi Ahwar property. <a href="https://whc.unesco.org/en/decisions/8575/">UNESCO · 2024 · C2</a></p>
+ <nav class="nav"><a href="classroom.html">Classroom guide and knowledge check</a><a href="SOURCES.md">Claim ledger</a></nav>
+ </section>`;
+async function awaitShare(url,status){
+ try{await navigator.clipboard.writeText(url.href);status.textContent='Classroom link copied.'}
+ catch{const link=document.createElement('a');link.href=url.href;link.textContent=url.href;status.replaceChildren(link)}
 }
 function activateSeasonReadout(root,season=0){
  const outcome=root.querySelector('.result-analysis');
@@ -150,7 +147,7 @@ function render(focus=true){
  const changedScene=document.body.dataset.screen!==nextScreen;
  document.body.dataset.screen=nextScreen;
  syncWorld(isWorld,run?.resources??initial);
- if(screen==='menu')app.innerHTML=`<section class="hero"><div class="title-console"><span class="title-rule" aria-hidden="true"></span><h1>The Marshes<br>Remember</h1><p>The headlines ended.<br>The consequences didn’t.</p>${nav(button('New Game','new','primary'),button('Continue','continue'),button('Archive','archive'),button('Past runs','runs'),button('Settings','settings'),button('Credits','credits'))}</div><div class="title-frame" aria-hidden="true"></div></section>${warning?'<p class="quiet">'+warning+'</p>':''}`;
+ if(screen==='menu')app.innerHTML=`<section class="hero"><div class="title-console"><span class="title-rule" aria-hidden="true"></span><h1>The Marshes<br>Remember</h1><p>The headlines ended.<br>The consequences didn’t.</p>${nav(button('New Game','new','primary'),button('Continue','continue'),button('Archive','archive'),button('Past runs','runs'),button('Settings','settings'),button('Credits','credits'))}</div><a class="classroom-entry" href="classroom.html">Classroom mode</a><div class="title-frame" aria-hidden="true"></div></section>${warning?'<p class="quiet">'+warning+'</p>':''}`;
  clearTimeout(introTimer);
  if(isOffice){
   app.innerHTML=office();
@@ -168,14 +165,31 @@ function render(focus=true){
  else if(screen==='campaign'){
   const effect=run.phase==='effect', index=run.history.length-(effect?1:0), turn=campaign[index], last=run.history.at(-1);
   const base=`<header class="strip"><strong>${turn?'Year '+turn.year+' / '+turn.season+' · '+(index+1)+'/8':'Campaign complete'}</strong>${stats(run.resources)}${nav(button('Settings','settings'),button('Menu','menu'))}</header>`;
-  if(run.phase==='reveal')app.innerHTML=base+`<article class="paper shell"><span class="eyebrow" style="color:#66513c">Historical record</span><h2>The place behind the story</h2><p>This place was real. In the archive it has a name.</p><figure class="early-evidence"><img src="assets/marshes-1972.png" alt="False-colour Landsat mosaic of the marshes in August 1972"><figcaption>1–2 August 1972 · Landsat 1 MSS · USGS EROS</figcaption></figure>${evidence}${historical}<p class="comparison"><strong>Your office:</strong> ${describe(initial,run.resources)} in fictional index points.<br><strong>Historical record:</strong> satellite images document physical changes in wetland extent after deliberate drainage and partial reflooding. The game indices cannot be compared numerically with the imagery.</p>${map()}${button('Read outcome','outcome','primary')}</article>`;
+  if(run.phase==='reveal')app.innerHTML=base+`<article class="paper shell documentary">
+   <header><span class="eyebrow">Historical record</span><h2>The place behind the story</h2></header>
+   <nav aria-label="Evidence chapters" class="nav documentary-nav">
+    <a href="#place">١ · Southern Iraq</a><a href="#record">٢ · Drainage and reflooding</a><a href="#continuing">٣ · The crisis today</a>
+   </nav>
+   <section class="documentary-chapter" id="place"><h3>The Mesopotamian Marshes</h3>
+    <p>This is the landscape that inspired the campaign. The Mesopotamian Marshes lie in southern Iraq.</p>
+    <figure class="early-evidence"><img src="assets/marshes-1972.png" alt="False-colour Landsat mosaic of the marshes in August 1972"><figcaption>1–2 August 1972 · Landsat 1 MSS · USGS EROS</figcaption></figure>
+    ${map()}<a href="#record">Continue to the historical record ↓</a>
+   </section>
+   <section class="documentary-chapter" id="record"><h3>Drainage and reflooding</h3>${evidence}${historical}
+    <p class="comparison"><strong>Campaign outcome:</strong> ${describe(initial,run.resources)} in fictional index points. Dated photographs document physical conditions and cannot be compared numerically to these scores.</p>
+    <a href="#continuing">Continue to the crisis today ↓</a>
+   </section>
+   <section class="documentary-chapter" id="continuing">${continuingEvidence}
+    ${nav(button('Share this lesson','share-lesson'),button('Read outcome','outcome','primary'))}
+    <p class="share-status" role="status"></p>
+   </section></article>`;
   else if(run.phase==='outcome'){
    const title=ending(run.resources,run.rules??1);
    const closing={'A foundation for recovery':'Hassan brings the office key back wrapped in a market receipt. For the first time in two years, the boat made both crossings.','A fragile recovery':'Mariam leaves a list beside the key. There are names against the jobs that are done and names against the ones still waiting.','Unfinished work':'Omar leaves the last repair marked in red. Whoever comes next will need the records of what you tried and what the budget could not cover.'}[title];
-   app.innerHTML=`<article class="paper shell results"><span class="eyebrow">Campaign complete</span><h2>${title}</h2><p>${closing}</p>${resultsLedger(run.history,run.rules??1)}<p>Your time in office has ended. The story of the marshes has not.</p><details><summary>Decision timeline</summary><ol>${run.history.map((h,i)=>`<li>${campaign[i].season} · ${campaign[i].choices[h.choice].label} <small>(${describe(h.before,h.after)})</small></li>`).join('')}</ol></details>${nav(button('Explore history','archive'),button('Restoration laboratory','lab','primary'),button('Replay','replay'),button('Main menu','menu'))}</article>`;
+   app.innerHTML=`<article class="paper shell results"><span class="eyebrow">Campaign complete</span><h2>${title}</h2><p>${closing}</p>${resultsLedger(run.history,run.rules??1)}<p><strong>Overdue repairs:</strong> ${run.rules===3?backlog(run.history):'Not tracked in this save'}. <a href="classroom.html#post">Take the optional learning check</a></p><details><summary>Decision timeline</summary><ol>${run.history.map((h,i)=>`<li>${campaign[i].season} · ${campaign[i].choices[h.choice].label} <small>(${describe(h.before,h.after)})</small></li>`).join('')}</ol></details>${nav(button('Explore history','archive'),button('Restoration laboratory','lab','primary'),button('Replay','replay'),button('Main menu','menu'))}</article>`;
   }else{
    const draft=turn.choices[selected], forecast=draft&&project(run.resources,turn,draft,run.history,run.rules??1);
-   const choices=turn.choices.map((c,i)=>{const next=project(run.resources,turn,c,run.history,run.rules??1);return `<button data-action="choice${i}" aria-pressed="${selected===i}" ${next?'':'disabled'}>${c.id}. ${c.label}<small>${next?describe(run.resources,next):'Unavailable · needs '+(-(run.rules>=2?balance[index][i][1]:c.delta[1]))+' budget'}${run.rules===3?(i===2?' · Defer 1 repair':i===worksChoice[index]?' · Clear 1 overdue repair':' · Support now'):''}</small></button>`}).join('');
+   const choices=turn.choices.map((c,i)=>{const next=project(run.resources,turn,c,run.history,run.rules??1);return `<button data-action="choice${i}" aria-pressed="${selected===i}" ${next?'':'disabled'}>${c.id}. ${c.label}<small>${next?describe(run.resources,next):'Unavailable · needs '+(-(run.rules>=2?balance[index][i][1]:c.delta[1]))+' budget'}${run.rules===3?(i===2?' · Defers 1 repair into later seasons':i===worksChoice[index]?' · Can clear 1 overdue repair':' · Immediate community support'):''}</small></button>`}).join('');
    let content=run.phase==='letter'?`<span class="eyebrow" style="color:#66513c">Office correspondence</span><h2>On your desk</h2>${letter}${button('Read the first report','report','primary')}`
    :`<span class="eyebrow" style="color:#66513c">Report ${index+1} of 8</span><h2>${turn.title}</h2><div class="report"><canvas class="portrait" width="24" height="24" aria-hidden="true"></canvas><div><strong>${turn.speaker}</strong> · ${roles[turn.speaker]}<p class="dialogue-line">“${turn.report}”</p>${run.rules>=2&&delayed(turn,run.history).text?'<p class="memory">'+delayed(turn,run.history).text+'</p>':''}</div></div>${effect?`<div class="effect" role="status"><strong>${turn.choices[last.choice].result}</strong><p>${describe(last.before,last.after)}</p></div>${button(index===7?'Open the historical record':'Next season','next','primary')}`:`<div class="choices">${choices}</div><p id="forecast" aria-live="polite">${run.rules===3?'Overdue repairs: '+backlog(run.history)+' (−1 water and habitat each this season) · ':''}${forecast?describe(run.resources,forecast)+'<span class="forecast-map-key">Dashed lines mark the forecast shoreline and reeds.</span>':'Choose an action to preview it on the map.'}</p><button class="primary" data-action="confirm" ${forecast?'':'disabled'}>Confirm decision</button>`}`;
    showHabitatForecast(run.resources,effect?null:forecast);
@@ -191,12 +205,12 @@ function render(focus=true){
   }
  }
  if(screen==='lab'){renderLab();activateSeasonReadout(app)}
- if(nextScreen==='reveal')activateEvidence(app);
+
  if(nextScreen==='outcome')activateSeasonReadout(app);
  draw();
  if(changedScene&&!motionOff()&&['office','reveal','lab'].includes(nextScreen)){
   const accent=document.createElement('div');accent.className='scene-sweep';document.body.append(accent);
-  accent.animate([{opacity:.48,transform:'translateY(-100%)'},{opacity:0,transform:'translateY(100%)'}],{duration:720,easing:'steps(20,end)'}).finished.then(()=>accent.remove(),()=>accent.remove());
+  playEffect(accent,[{opacity:.48,transform:'translateY(-100%)'},{opacity:0,transform:'translateY(100%)'}],{duration:720,easing:'steps(20,end)'},true);
  }
  if(focus){const target=app.querySelector('h2,h1');if(target){target.tabIndex=-1;target.focus({preventScroll:true})}}
 }
@@ -250,7 +264,7 @@ dialog.addEventListener('close',()=>{
 function modal(title,body){
  if(dialog.open)dialog.close();
  dialog.innerHTML=`<h2 id="panel-title">${title}</h2>${body}<form method="dialog"><button>Close</button></form>`;
- activateEvidence(dialog);
+
  dialog.showModal();
 }
 const clues=['Two rivers on a sketch','Evaporation in hot weather','A reed house sketch','Maintenance ledger','Bird habitat notes','Illustrative rainfall chart','Letter on shared rivers','Open recovery plan'];
@@ -357,8 +371,8 @@ document.addEventListener('click',event=>{
  for(const button of figure.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button===marker));
  figure.querySelector('.field-note').textContent=figure.dataset.historical==='true'?fieldRegions[index].note:worldRegions[index].detail;
  if(!motionOff()){
-  marker.animate([{outlineOffset:'1px'},{outlineOffset:'8px'},{outlineOffset:'2px'}],{duration:500});
-  figure.querySelector('.field-note').animate([{opacity:.25,translate:'0 5px'},{opacity:1,translate:'0 0'}],{duration:280});
+  playEffect(marker,[{outlineOffset:'1px'},{outlineOffset:'8px'},{outlineOffset:'2px'}],{duration:500});
+  playEffect(figure.querySelector('.field-note'),[{opacity:.25,translate:'0 5px'},{opacity:1,translate:'0 0'}],{duration:280});
  }
  sound('water');
 });
@@ -411,13 +425,19 @@ function start(i,overwrite=false){
 }
 function advanced(){return document.querySelector('#advanced')?.open??false}
 const presets=[[45,40,50,30],[25,75,65,20],[55,35,40,75]];
+function strategyComparison(){
+ const low=scenario([...inputs.slice(0,3),20],coefficients,labInitial).at(-1);
+ const high=scenario([...inputs.slice(0,3),80],coefficients,labInitial).at(-1);
+ const names=['Water','Biodiversity','Wellbeing'];
+ return `<section class="strategy-comparison"><h3>Compare restoration effort</h3><p>Both strategies use the same inflow, evaporation, demand, starting values and coefficients. Effort changes habitat and wellbeing directly in this model, while water stays the same.</p><table><caption>Season 8 illustrative indices</caption><thead><tr><th>Index</th><th>Effort 20</th><th>Effort 80</th></tr></thead><tbody>${names.map((name,i)=>`<tr><th>${name}</th><td>${low[i].toFixed(1)}</td><td>${high[i].toFixed(1)}</td></tr>`).join('')}</tbody></table></section>`;
+}
 function renderLab(target=app){
  const labels=['Inflow','Evaporation','Community demand','Restoration effort'];
  const rows=scenario(inputs,coefficients,labInitial);
  const series=compare?[rows,compare.rows]:[rows];
  const colours=['#8ec1c6','#b3c694','#f0cd8b'];
  const chart=series.map((set,j)=>colours.map((colour,i)=>`<polyline fill="none" stroke="${colour}" stroke-width="2" ${j?'stroke-dasharray="5 4"':''} points="${set.map((row,k)=>`${26+k*36},${112-row[i]}`).join(' ')}"/>`).join('')).join('');
- target.innerHTML=`<article class="shell"><span class="eyebrow">Illustrative sandbox</span><h2>Restoration laboratory</h2><p>Starting indices (water, biodiversity, wellbeing): ${labInitial.join(' / ')}. Inputs and coefficients are invented indices. The model omits salinity, upstream operations, local differences, uncertainty and economic constraints.</p>${nav(button("Baseline","preset0"),button("Dry season","preset1"),button("Recovery effort","preset2"),...(run?.history.length===8?[button("Use campaign values","lab-campaign")]:[]))}<div class="lab-grid">${labels.map((l,i)=>`<label>${l} <output id="val${i}">${inputs[i]}</output>/100<input type="range" aria-label="${l}" min="0" max="100" value="${inputs[i]}" data-input="${i}"></label>`).join('')}</div><details id="advanced"><summary>Advanced model</summary><p>Water = clamp(W + a × inflow − b × evaporation − c × demand). Habitat = clamp(B + d × (new water − B) + e × effort). Wellbeing = clamp(C + 0.10 × (new water − C) + f × effort). One step represents an illustrative season. This model uses no physical flow or storage units.</p>${coefficients.map((v,i)=>`<label>Coefficient ${'abcdef'[i]} <input type="number" min="0" max="1" step=".01" value="${v}" data-coefficient="${i}"></label>`).join('')}</details>${nav(button('Run eight seasons','calculate','primary'),button('Pin comparison','compare'),button('Reset','reset'),button('Export CSV','csv'),button('Return','lab-back'))}<p>Water (blue), biodiversity (green), wellbeing (sand).${compare?' Dashed lines show the pinned scenario.':''}</p><svg class="chart" viewBox="0 0 340 130" aria-label="Eight season index trends. Exact values follow in the table." role="img"><g fill="#e8dcc0" font-size="8" font-family="monospace"><text x="2" y="15">100</text><text x="7" y="64">50</text><text x="12" y="114">0</text><text x="25" y="124">0</text><text x="148" y="124">Season</text><text x="310" y="124">8</text></g><path d="M25 10V112H320 M25 62H320" fill="none" stroke="#cabfa7" stroke-opacity=".55"/>${chart}</svg><table><caption>Scenario indices out of 100</caption><thead><tr><th>Step</th><th>Water</th><th>Biodiversity</th><th>Wellbeing</th></tr></thead><tbody>${series.map((set,j)=>set.map((row,i)=>`<tr><th>${j?'Pinned':'Current'} ${i}</th>${row.map(n=>'<td>'+n.toFixed(1)+'</td>').join('')}</tr>`).join('')).join('')}</tbody></table></article>`;
+ target.innerHTML=`<article class="shell"><span class="eyebrow">Illustrative sandbox</span><h2>Restoration laboratory</h2><p>Starting indices (water, biodiversity, wellbeing): ${labInitial.join(' / ')}. Inputs and coefficients are invented indices. The model omits salinity, upstream operations, local differences, uncertainty and economic constraints.</p>${nav(button("Baseline","preset0"),button("Dry season","preset1"),button("Recovery effort","preset2"),...(run?.history.length===8?[button("Use campaign values","lab-campaign")]:[]))}<div class="lab-grid">${labels.map((l,i)=>`<label>${l} <output id="val${i}">${inputs[i]}</output>/100<input type="range" aria-label="${l}" min="0" max="100" value="${inputs[i]}" data-input="${i}"></label>`).join('')}</div><details id="advanced"><summary>Advanced model</summary><p>Water = clamp(W + a × inflow − b × evaporation − c × demand). Habitat = clamp(B + d × (new water − B) + e × effort). Wellbeing = clamp(C + 0.10 × (new water − C) + f × effort). One step represents an illustrative season. This model uses no physical flow or storage units.</p>${coefficients.map((v,i)=>`<label>Coefficient ${'abcdef'[i]} <input type="number" min="0" max="1" step=".01" value="${v}" data-coefficient="${i}"></label>`).join('')}</details>${nav(button('Run eight seasons','calculate','primary'),button('Pin comparison','compare'),button('Reset','reset'),button('Export CSV','csv'),button('Return','lab-back'))}<p>Water (blue), biodiversity (green), wellbeing (sand).${compare?' Dashed lines show the pinned scenario.':''}</p><svg class="chart" viewBox="0 0 340 130" aria-label="Eight season index trends. Exact values follow in the table." role="img"><g fill="#e8dcc0" font-size="8" font-family="monospace"><text x="2" y="15">100</text><text x="7" y="64">50</text><text x="12" y="114">0</text><text x="25" y="124">0</text><text x="148" y="124">Season</text><text x="310" y="124">8</text></g><path d="M25 10V112H320 M25 62H320" fill="none" stroke="#cabfa7" stroke-opacity=".55"/>${chart}</svg><table><caption>Scenario indices out of 100</caption><thead><tr><th>Step</th><th>Water</th><th>Biodiversity</th><th>Wellbeing</th></tr></thead><tbody>${series.map((set,j)=>set.map((row,i)=>`<tr><th>${j?'Pinned':'Current'} ${i}</th>${row.map(n=>'<td>'+n.toFixed(1)+'</td>').join('')}</tr>`).join('')).join('')}</tbody></table>${strategyComparison()}</article>`;
 }
 let labFrom='menu';
 function refreshPlot(){
@@ -425,7 +445,7 @@ function refreshPlot(){
  const season=previousControl?.querySelector('input').value??0;
  previousControl?.remove();
  const preview=document.createElement('div');renderLab(preview);
- for(const selector of ['.chart','table'])app.querySelector(selector)?.replaceWith(preview.querySelector(selector));
+ for(const selector of ['.chart','table','.strategy-comparison'])app.querySelector(selector)?.replaceWith(preview.querySelector(selector));
  activateSeasonReadout(app,season);
 }
 document.addEventListener('input',event=>{
@@ -487,7 +507,7 @@ document.addEventListener('click',event=>{
  case 'region0':case 'region1':case 'region2':modal('Schematic region',['River channels and seasonal reed beds.','Open water beside settlements.','Shallow pools and reed habitat.'][+a.at(-1)]+'<p>Indices describe the whole fictional region.</p>'+stats(run.resources)+button('Back to map','map'));return;
  case 'archive':{
   const unlocked=run?.history.length===8||read('unlocked',false);
-  modal('Archive',`<p>N. is the fictional former administrator. The office records are invented for the campaign.</p><p>${unlocked?'The historical record is available below.':'The historical record opens at the end of any campaign.'}</p>${unlocked?evidence+map()+historical:''}${button('Restoration laboratory','lab')}`);return;}
+  modal('Archive',`<p>N. is the fictional former administrator. The office records are invented for the campaign.</p><p>${unlocked?'The historical record is available below.':'The historical record opens at the end of any campaign.'}</p>${unlocked?evidence+map()+historical+continuingEvidence:''}${button('Restoration laboratory','lab')}`);return;}
  case 'runs':{
   const list=read('runs',[]);
   const valid=Array.isArray(list)?list.filter(h=>Array.isArray(h)&&h.length===8&&h.every(e=>e&&Number.isInteger(e.choice)&&e.choice>=0&&e.choice<3&&bounded(e.after))):[];
@@ -506,7 +526,14 @@ document.addEventListener('click',event=>{
   run.phase=run.history.length===8?'reveal':'report';
   if(run.phase==='reveal'){write('unlocked',true);const old=read('runs',[]);write('runs',[run.history,...(Array.isArray(old)?old:[])].slice(0,10))}
   save();break;
- case 'outcome':run.phase='outcome';save();render();if(!motionOff())app.querySelector('.results')?.animate([{opacity:.12,clipPath:'inset(46% 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:640,easing:'cubic-bezier(.2,.7,.2,1)'});return;
+ case 'share-lesson':{
+  const local=location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+  const url=local?new URL('https://github.com/obsidian-crezo/NT_Hackathon_Vectis'):new URL('classroom.html',location.href);
+  const status=app.querySelector('.share-status');
+  awaitShare(url,status);
+  return;
+ }
+ case 'outcome':run.phase='outcome';save();render();if(!motionOff())playEffect(app.querySelector('.results'),[{opacity:.12,clipPath:'inset(46% 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:640,easing:'cubic-bezier(.2,.7,.2,1)'});return;
  case 'replay':slots('new');return;
  case 'lab':labFrom=screen;screen='lab';if(dialog.open)dialog.close();break;
  case 'lab-back':screen=labFrom;break;

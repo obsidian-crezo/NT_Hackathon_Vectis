@@ -2,6 +2,8 @@
 
 A short browser strategy game inspired by the Mesopotamian Marshes of southern Iraq. Run a fictional wetland office for eight seasons, then learn about the place behind the story. A separate restoration lab lets you compare model scenarios.
 
+![Campaign map with seasonal decisions and wetland indicators](docs/gameplay.png)
+
 ## Play locally
 
 Open `index.html` in a browser, or run `python -m http.server 8000` from the project folder and visit `http://localhost:8000`. The game uses plain HTML, CSS and JavaScript. Save slots are stored in your browser. Audio starts muted.
@@ -40,3 +42,8 @@ The browser suite covers seven viewport sizes, including 390 × 844 and 844 × 3
 - Flowing water, swaying reeds, exposed mud, click ripples, decision particles and optional sound cues. Terrain and habitat graphics share the map projection.
 - Four original illustrated portraits, compact map controls and a collapsible mobile report.
 - Campaign choices, saved runs, historical evidence and the restoration lab retain their existing data and rules.
+
+
+## Classroom and submission
+
+Use the [classroom guide](classroom.html) for a short lesson, reading alternative and an optional browser-only knowledge check. Public learning impact has not been measured. The [human pilot protocol](docs/PLAYTEST.md) and [submission handoff](docs/SUBMISSION.md) are ready for team review.

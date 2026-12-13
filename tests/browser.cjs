@@ -177,9 +177,13 @@ const url = process.env.MARSHES_URL || pathToFileURL(path.join(__dirname, '..', 
         await capture('reveal');
         await page.locator('.evidence img').first().scrollIntoViewIfNeeded();
         await page.waitForFunction(()=>[...document.querySelectorAll('.evidence img')].every(img=>img.complete&&img.naturalWidth>0));
-        const scrub=page.getByRole('slider',{name:'Compare 2002 and 2007 imagery'});
-        await scrub.focus();await page.keyboard.press('End');
-        assert.equal(await page.locator('.evidence-scrub').evaluate(el=>el.style.getPropertyValue('--split')),'100%');
+        await page.getByRole('heading',{name:'The story is not over'}).waitFor();
+        assert.equal(await page.locator('.crisis-record a[href^="https:"]').count(),2);
+        await page.getByRole('navigation',{name:'Evidence chapters'}).getByRole('link',{name:/crisis today/i}).click();
+        assert.equal(new URL(page.url()).hash,'#continuing');
+        await click('share-lesson');
+        await page.waitForFunction(()=>/copied|github|classroom/.test(document.querySelector('.share-status').textContent));
+
         const field=page.locator('.field-map');
         await field.getByRole('button',{name:'Hawizeh'}).click();
         assert.equal(await field.getByRole('button',{name:'Hawizeh'}).getAttribute('aria-pressed'),'true');

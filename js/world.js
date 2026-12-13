@@ -35,7 +35,7 @@ function paintTiles(c){
    if(sx>innerWidth+256||sy>innerHeight+256||sx+(256*unit)*scale< -256||sy+(256*unit)*scale< -256||tiles.has(key))continue;
    const tile=new Image();tile.alt='';tile.draggable=false;
    tile.style.cssText='position:absolute;left:'+x+'px;top:'+y+'px;width:'+(Math.min(256,width-col*256)*unit+.05)+'px;height:'+(Math.min(256,height-row*256)*unit+.05)+'px;z-index:'+level;
-   tile.onload=()=>{if(!motionOff())tile.animate([{opacity:0},{opacity:1}],{duration:180})};
+   tile.onload=()=>{if(!motionOff()&&!world.hidden)playEffect(tile,[{opacity:0},{opacity:1}],{duration:180})};
    tile.src='assets/tiles/'+key+'.webp';terrain.append(tile);tiles.set(key,tile);
   }
  }
